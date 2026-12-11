@@ -264,7 +264,7 @@ This IP has no software-visible registers: software sees the targets at the addr
 
 The scenarios are chosen at run time with the generic `TESTS_LIST`: names separated by `,` without space (`latency,reset,latency`), a name may be repeated. The sequencer first checks every name (an unknown name, or a scenario that does not apply to the configuration, is a `TB_ERROR` before any scenario runs), then for each scenario drives a reset pulse with the masters idle and `cke_i = 1`, logs `TEST <i>/<N> : <name>` and runs it: each scenario starts from reset and writes what it reads. The empty list (default) only compiles and elaborates the testbench. The list is parsed with `list_length` / `list_item` / `list_contains` of `asylum.string_pkg` (`asylum:utils:pkg` >= 1.10.0).
 
-Checks counted as the `=> OK` lines of the log, reference configuration `sim_soc`:
+Checks counted as the `=> OK` lines of the log, reference configuration `_sim_soc`:
 
 | Name | Checks | Description |
 |------|--------|-------------|
@@ -282,7 +282,7 @@ Configurations:
 
 | Configuration | `MASTER_SEL` | `TARGET_SEL` | Decoding | Default slave | `WAIT_STATES` | Pipes | Scenarios (checks) |
 |---|---|---|---|---|---|---|---|
-| `sim_soc` (reference) | fix | or | binary | external | 2 | none | all, one target each (265) |
+| `_sim_soc` (reference) | fix | or | binary | external | 2 | none | all, one target each (265) |
 | `sim_basic` | roundrobin | mux | binary | internal | 0 | none | all but `abort` (276) |
 | `sim_pipe` | roundrobin | mux | binary | internal | 1 | master and target ports | all but `abort` (276) |
 | `sim_one_hot` | roundrobin | or | one_hot | internal | 1 | none | all (183) |
@@ -294,7 +294,7 @@ The testbench was validated with 31 RTL mutants (arbiter priority, round-robin p
 | Target | Toplevel | Description |
 |--------|----------|-------------|
 | `default` | | HDL fileset (not a simulation) |
-| `sim_soc` | `tb_sbi_icn` | Reference configuration (fix, or, external default slave, 2 wait states per target index): build and elaboration only (`TESTS_LIST` empty), base of the scenario targets |
+| `_sim_soc` | `tb_sbi_icn` | Reference configuration (fix, or, external default slave, 2 wait states per target index): build and elaboration only (`TESTS_LIST` empty, no check), base of the scenario targets |
 | `sim_soc_<name>` | `tb_sbi_icn` | One target per scenario: `sim_soc_simple`, `_default_slave`, `_exhaustive`, `_arbitration`, `_contention`, `_abort`, `_latency`, `_clock_enable`, `_reset` (265 checks in all) |
 | `sim_basic`, `sim_pipe`, `sim_one_hot` | `tb_sbi_icn` | Other configurations (see above), every scenario that applies |
 | `lint_ghdl` | `asylum.sbi_icn_wrapper` | GHDL `-Wall` analysis and elaboration of [syn/sbi_icn_wrapper.vhd](syn/sbi_icn_wrapper.vhd) (default map: PicoSoC ICN2) |
@@ -304,7 +304,7 @@ The testbench was validated with 31 RTL mutants (arbiter priority, round-robin p
 
 The reference configuration of the testbench has a build-only base target and one target per scenario: one CI job per scenario, a failure is isolated. Every other configuration has one target that runs its whole list: the `TEST <i>/<N>` header names a failing scenario. FuseSoC replaces the `parameters` list of an inherited target, so each target repeats the generics of its configuration.
 
-Every `sim_*`, `lint_*` and `syn_*` target is a job of the [GitHub CI](https://github.com/deuskane/asylum-infrastructure_icn/actions/workflows/ci.yml), run in the [asylum-env](https://github.com/deuskane/asylum-ci) image (GHDL, FuseSoC, UVVM, Yosys). The `sim`, `lint` and `syn` badges count the passed and failed targets of the last run on `main`.
+Every `sim_*`, `lint_*` and `syn_*` target is a job of the [GitHub CI](https://github.com/deuskane/asylum-infrastructure_icn/actions/workflows/ci.yml), run in the [asylum-env](https://github.com/deuskane/asylum-ci) image (GHDL, FuseSoC, UVVM, Yosys). The `sim`, `lint` and `syn` badges count the passed and failed targets of the last run on `main`. Build-only targets start with `_`: they are not in the CI nor in `make nonreg_sim`, run them with `make _sim_<name>`.
 
 ### How to Run
 
@@ -322,8 +322,8 @@ make nonreg_syn                  # every syn_* target (Yosys, figures of Resourc
 To run a list of scenarios, build the testbench once, then run the list without recompiling (same `--build-root` and `--no-export` as the Makefile, so that the build of the target is reused; any generic of the target can be overridden after the VLNV):
 
 ```bash
-make sim_soc                     # build and elaboration (TESTS_LIST empty)
-fusesoc --cores-root . run --build-root build --no-export --run --target sim_soc asylum:infrastructure:icn:1.4.0 --TESTS_LIST=latency,reset,latency
+make _sim_soc                    # build and elaboration (TESTS_LIST empty)
+fusesoc --cores-root . run --build-root build --no-export --run --target _sim_soc asylum:infrastructure:icn:1.4.0 --TESTS_LIST=latency,reset,latency
 ```
 
 To add a scenario: a package `tb_sbi_icn_<name>_pkg` in the `sim_icn` fileset, its name in `C_TESTS` and its case in `run_test` (and `test_applies` if needed) of [tb_sbi_icn_tests_pkg](sim/icn/tb_sbi_icn_tests_pkg.vhd), a `sim_soc_<name>` target and the name in the `TESTS_LIST` of the other configurations in [ICN.core](ICN.core), then `make mk/targets.txt` and `make ci_generate`.
