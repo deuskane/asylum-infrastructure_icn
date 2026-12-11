@@ -1,3 +1,4 @@
+_sim_soc                     : Simulation of sbi_icn (UVVM), SoC configuration (fix, or, external default slave, 2 wait states per target index) - build only (elaboration, no check), leading _ keeps it out of the CI and of nonreg_sim (scenarios of TESTS_LIST)
 default                      : Default Target
 lint_ghdl                    : Lint with GHDL (-Wall analysis and elaboration of sbi_icn_wrapper)
 lint_ghdl_synth_default      : Synthesis check of sbi_icn_wrapper, PicoSoC ICN2 (default generics)
@@ -11,7 +12,6 @@ lint_ghdl_width0             : Lint with GHDL of sbi_icn_wrapper, single-registe
 sim_basic                    : Simulation of sbi_icn (UVVM), roundrobin, mux, internal default slave, no wait state - every scenario
 sim_one_hot                  : Simulation of sbi_icn (UVVM), one-hot address decoding (roundrobin, or, internal default slave, 1 wait state per target index) - every scenario
 sim_pipe                     : Simulation of sbi_icn (UVVM), sbi_pipe on every master and target port (roundrobin, mux, internal default slave, 1 wait state per target index) - every scenario
-sim_soc                      : Simulation of sbi_icn (UVVM), SoC configuration (fix, or, external default slave, 2 wait states per target index) - build only (scenarios of TESTS_LIST)
 sim_soc_abort                : Simulation of sbi_icn (UVVM), SoC configuration - the granted master releases cs before ready, the other master is not locked out
 sim_soc_arbitration          : Simulation of sbi_icn (UVVM), SoC configuration - simultaneous requests of the two masters, first granted master
 sim_soc_clock_enable         : Simulation of sbi_icn (UVVM), SoC configuration - cke_i = 0 holds an access, before and after the grant
