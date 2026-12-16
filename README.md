@@ -188,7 +188,7 @@ Figures of the `syn_*` targets (`make nonreg_syn`, see [Targets](#targets)): [sy
 | `syn_picosoc_icn1` (1 master, 2 targets + external default slave) | 30 | 0 | 1 | 0 | 18 | 0 | 0 | 255.24 | 0.068 |
 | `syn_picosoc_rr` (ICN2 map, 2 masters round robin) | 140 | 0 | 3 | 0 | 55 | 0 | 0 | 920.88 | 0.245 |
 | `syn_tb` (2 masters round robin, 3 targets, mux) | 39 | 0 | 3 | 0 | 3 | 0 | 0 | 575.55 | 0.153 |
-| `syn_tb_pipe` (`syn_tb` with `sbi_pipe` on the 2 master and 3 target ports) | 86 | 0 | 152 | 0 | 2 | 0 | 0 | 5709.23 | 1.521 |
+| `syn_tb_pipe` (`syn_tb` with `sbi_pipe` on the 2 master and 3 target ports) | 94 | 0 | 157 | 0 | 2 | 0 | 0 | 6210.96 | 1.655 |
 | `syn_one_hot` (3 masters, 4 one-hot targets) | 52 | 0 | 3 | 0 | 0 | 0 | 0 | 721.94 | 0.192 |
 | `syn_width0` (1 master, 2 single-register targets + 1 of 7 bits) | 26 | 0 | 1 | 0 | 5 | 0 | 0 | 217.71 | 0.058 |
 
@@ -222,7 +222,7 @@ The arbiter grants a master on a clock edge where the bus is idle (`busy = 0`) a
 
 Under contention, `"fix"` keeps the bus to master 0 as long as it requests back-to-back; `"roundrobin"` alternates.
 
-The granted master must keep its request until `ready`. If it drops `cs` before (an aborted transfer, a protocol violation, e.g. a master reset while waiting on a slow target), the arbiter releases the bus on the next edge, so the other masters are not locked out; a simulation warning reports it. An `sbi_pipe` on the path does not follow the abort: an `sbi_pipe` that has already registered the request completes it with the target, and its response can then be returned to the next access to that target (the `abort` scenario runs without `sbi_pipe`).
+The granted master must keep its request until `ready`. If it drops `cs` before (an aborted transfer, a protocol violation, e.g. a master reset while waiting on a slow target), the arbiter releases the bus on the next edge, so the other masters are not locked out; a simulation warning reports it. An `sbi_pipe` that has already registered the request completes it with the target (an aborted write may be done), then drops the response: the next access waits for the end of the aborted one and gets its own response.
 
 ### Address decoding
 
@@ -274,6 +274,7 @@ Checks counted as the `=> OK` lines of the log, reference configuration `_sim_so
 | `arbitration` | 6 | Simultaneous requests after a single access of M1, then of M0: `"fix"` grants M0 first, `"roundrobin"` the master not granted last |
 | `contention` | 34 | 8 back-to-back writes per master to two targets with different wait states, then 8 cross reads: M0 granted first, alternation with `"roundrobin"`, M0 keeps the bus with `"fix"` (without input pipe) |
 | `abort` | 3 | M0 drops `cs` one cycle after its grant on a slow target: M1 gets the bus one cycle later, its write is read back. Needs a memory target with wait states and no `PIPEIN` |
+| `abort_next` | 32 | M0 drops `cs` during a read of a slow target, at every cycle from the request to 2 cycles before `ready`; the next access to the same target (M1 at once or M0 after one idle cycle, read or write) gets its own response, the write is read back. Needs a memory target with wait states |
 | `latency` | 8 | Each master alone reads every target port (and the internal default slave): cycles from the request to `ready`, see [Latency](#latency) |
 | `clock_enable` | 5 | `cke_i = 0`: no grant for 8 cycles, then the latency of an idle bus; `cke_i = 0` during 4 cycles after a grant delays the access by 4 cycles |
 | `reset` | 4 | A request held through a reset is served after the release with the latency of an idle bus; a reset during an access cancels it, the next access to the same target gets its own data |
@@ -282,12 +283,13 @@ Configurations:
 
 | Configuration | `MASTER_SEL` | `TARGET_SEL` | Decoding | Default slave | `WAIT_STATES` | Pipes | Scenarios (checks) |
 |---|---|---|---|---|---|---|---|
-| `_sim_soc` (reference) | fix | or | binary | external | 2 | none | all, one target each (265) |
-| `sim_basic` | roundrobin | mux | binary | internal | 0 | none | all but `abort` (276) |
-| `sim_pipe` | roundrobin | mux | binary | internal | 1 | master and target ports | all but `abort` (276) |
-| `sim_one_hot` | roundrobin | or | one_hot | internal | 1 | none | all (183) |
+| `_sim_soc` (reference) | fix | or | binary | external | 2 | none | all, one target each (297) |
+| `sim_basic` | roundrobin | mux | binary | internal | 0 | none | all but `abort`, `abort_next` (276) |
+| `sim_pipe` | roundrobin | mux | binary | internal | 1 | master and target ports | all but `abort` (324) |
+| `sim_pipeout_abort_next` | fix | or | binary | external | 2 | target ports | `abort_next` (48) |
+| `sim_one_hot` | roundrobin | or | one_hot | internal | 1 | none | all (199) |
 
-The testbench was validated with 31 RTL mutants (arbiter priority, round-robin pointer, bus release, `busy` reset, request gating, ready routing, `cke_i`, response merge, decoders, local address, `re`, zeroing, default slave, `sbi_pipe` states and registers, pipe enables): each one is killed by at least one scenario run alone.
+The testbench was validated with 31 RTL mutants (arbiter priority, round-robin pointer, bus release, `busy` reset, request gating, ready routing, `cke_i`, response merge, decoders, local address, `re`, zeroing, default slave, `sbi_pipe` states and registers, pipe enables): each one is killed by at least one scenario run alone. An `sbi_pipe` that gives the response of the aborted transfer to the next one is killed by `sim_pipe` and `sim_pipeout_abort_next`.
 
 ### Targets
 
@@ -295,8 +297,9 @@ The testbench was validated with 31 RTL mutants (arbiter priority, round-robin p
 |--------|----------|-------------|
 | `default` | | HDL fileset (not a simulation) |
 | `_sim_soc` | `tb_sbi_icn` | Reference configuration (fix, or, external default slave, 2 wait states per target index): build and elaboration only (`TESTS_LIST` empty, no check), base of the scenario targets |
-| `sim_soc_<name>` | `tb_sbi_icn` | One target per scenario: `sim_soc_simple`, `_default_slave`, `_exhaustive`, `_arbitration`, `_contention`, `_abort`, `_latency`, `_clock_enable`, `_reset` (265 checks in all) |
+| `sim_soc_<name>` | `tb_sbi_icn` | One target per scenario: `sim_soc_simple`, `_default_slave`, `_exhaustive`, `_arbitration`, `_contention`, `_abort`, `_abort_next`, `_latency`, `_clock_enable`, `_reset` (297 checks in all) |
 | `sim_basic`, `sim_pipe`, `sim_one_hot` | `tb_sbi_icn` | Other configurations (see above), every scenario that applies |
+| `sim_pipeout_abort_next` | `tb_sbi_icn` | Scenario `abort_next` with `sbi_pipe` on the target ports only (an `sbi_pipe` on the master port hides the abort from them) |
 | `lint_ghdl` | `asylum.sbi_icn_wrapper` | GHDL `-Wall` analysis and elaboration of [syn/sbi_icn_wrapper.vhd](syn/sbi_icn_wrapper.vhd) (default map: PicoSoC ICN2) |
 | `lint_ghdl_width0` | `asylum.sbi_icn_wrapper` | As `lint_ghdl` with `ADDR_MAP=width0`: its empty simulation runs the address map checks of `sbi_icn` |
 | `lint_ghdl_synth_<config>` | `asylum.sbi_icn_wrapper` | `ghdl --synth` check (no latch, synthesizable) for 7 configurations: `default`, `picosoc_icn1`, `picosoc_rr`, `tb`, `tb_pipe`, `one_hot`, `width0` |
@@ -323,7 +326,7 @@ To run a list of scenarios, build the testbench once, then run the list without 
 
 ```bash
 make _sim_soc                    # build and elaboration (TESTS_LIST empty)
-fusesoc --cores-root . run --build-root build --no-export --run --target _sim_soc asylum:infrastructure:icn:1.4.0 --TESTS_LIST=latency,reset,latency
+fusesoc --cores-root . run --build-root build --no-export --run --target _sim_soc asylum:infrastructure:icn:1.4.1 --TESTS_LIST=latency,reset,latency
 ```
 
 To add a scenario: a package `tb_sbi_icn_<name>_pkg` in the `sim_icn` fileset, its name in `C_TESTS` and its case in `run_test` (and `test_applies` if needed) of [tb_sbi_icn_tests_pkg](sim/icn/tb_sbi_icn_tests_pkg.vhd), a `sim_soc_<name>` target and the name in the `TESTS_LIST` of the other configurations in [ICN.core](ICN.core), then `make mk/targets.txt` and `make ci_generate`.

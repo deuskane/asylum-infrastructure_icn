@@ -30,9 +30,12 @@ CAPI=2:
 #                               master drops cs, one-hot overlap check, 0-bit
 #                               address width targets, arbitration and SoC
 #                               configuration tests (sim_soc, sim_one_hot)
+# 2026-12-16  1.4.1    mrosiere sbi_pipe drops the response of an aborted
+#                               transfer (was given to the next transfer) ;
+#                               scenario abort_next
 #-----------------------------------------------------------------------------
 
-name        : asylum:infrastructure:icn:1.4.0
+name        : asylum:infrastructure:icn:1.4.1
 description : Interconnection
 
 #=========================================
@@ -288,7 +291,8 @@ targets:
   # wait states : every scenario applies) : _sim_soc (build only) and one
   # sim_soc_<test> target per scenario ; sim_basic, sim_pipe and
   # sim_one_hot run the whole list (abort needs wait states and no
-  # sbi_pipe on the master ports : not in sim_basic and sim_pipe). Each
+  # sbi_pipe on the master ports : not in sim_basic and sim_pipe ;
+  # abort_next needs wait states : not in sim_basic). Each
   # target repeats the generics of its configuration : FuseSoC replaces
   # the parameters list of an inherited target.
   #---------------------------------------
