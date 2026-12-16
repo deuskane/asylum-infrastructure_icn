@@ -11,6 +11,9 @@
 -- 2026/05/22  1.0      mrosiere Created
 -- 2026/10/05  1.1      mrosiere Fix reset condition of the protocol check
 --                               (was only evaluated during reset)
+-- 2026/12/16  1.2      mrosiere Aborted transfer (the initiator releases cs
+--                               before ready) : the response of the target is
+--                               dropped (was given to the next transfer)
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -46,6 +49,7 @@ begin
   gen_enabled: if ENABLE generate
     type state_t is (IDLE, PENDING, RESPONSE);
     signal state_q             : state_t;
+    signal abort_q             : std_logic; -- The initiator has released cs before ready : drop the response
     signal transaction_error_q : std_logic; -- For protocol compliance checking
 
      -- Pipeline registers are implemented in the process below, which also manages the handshakes and protocol compliance
@@ -57,6 +61,7 @@ begin
         sbi_ini_o.cs    <= '0';
         sbi_tgt_o.ready <= '0'; -- On n'est pas prêt par défaut pour forcer le cycle de pipeline
         state_q         <= IDLE;
+        abort_q         <= '0';
       elsif rising_edge(clk_i) 
       then
         if cke_i = '1' 
@@ -86,13 +91,25 @@ begin
               sbi_ini_o.cs    <= '1'; -- Propagate CS to target
               sbi_tgt_o.ready <= '0'; 
 
+              -- Aborted transfer (protocol violation) : the target completes
+              -- it, then its response is dropped, not given to the next one
+              if sbi_ini_i.cs = '0'
+              then
+                abort_q         <= '1';
+              end if;
+
               if sbi_tgt_i.ready = '1' 
               then
-                state_q         <= RESPONSE;
                 sbi_ini_o.cs    <= '0'; -- Deassert CS after transaction completion
-                sbi_tgt_o.ready <= '1'; -- Propagate ready back to initiator
-                sbi_tgt_o       <= sbi_tgt_i;
+                abort_q         <= '0';
 
+                if sbi_ini_i.cs = '0' or abort_q = '1'
+                then
+                  state_q         <= IDLE;
+                else
+                  state_q         <= RESPONSE;
+                  sbi_tgt_o       <= sbi_tgt_i; -- Response, with ready, to the initiator
+                end if;
               end if;
 
             ------------------------------------------
@@ -111,6 +128,7 @@ begin
 -- pragma translate_off
     -- Verification of protocol compliance: 
     -- The initiator must maintain the request signals stable while the transaction is pending
+    -- (an abort is a warning : the response is dropped)
     -- transaction_error_q is a sticky flag (visible in the waveform) set on the first violation
     process (clk_i,arst_b_i) is
     begin
@@ -121,14 +139,16 @@ begin
       then
         if cke_i = '1' then
           
-          if state_q = PENDING and sbi_tgt_i.ready = '0' 
+          if state_q = PENDING and abort_q = '0'
           then
-            if sbi_ini_i /= sbi_ini_o
+            if sbi_ini_i.cs = '0'
+            then
+              report "[" & NAME & "] SBI Pipe: initiator released cs before ready (transfer aborted)" severity warning;
+            elsif sbi_tgt_i.ready = '0' and sbi_ini_i /= sbi_ini_o
             then
               transaction_error_q <= '1';
-            end if;
-            assert sbi_ini_i = sbi_ini_o
               report "[" & NAME & "] SBI Pipe: Initiator changed request during pending transaction" severity error;
+            end if;
           end if;
         end if;
       end if;

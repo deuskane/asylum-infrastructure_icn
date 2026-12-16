@@ -67,6 +67,7 @@ filesets:
       - sim/icn/tb_sbi_icn_arbitration_pkg.vhd
       - sim/icn/tb_sbi_icn_contention_pkg.vhd
       - sim/icn/tb_sbi_icn_abort_pkg.vhd
+      - sim/icn/tb_sbi_icn_abort_next_pkg.vhd
       - sim/icn/tb_sbi_icn_latency_pkg.vhd
       - sim/icn/tb_sbi_icn_clock_enable_pkg.vhd
       - sim/icn/tb_sbi_icn_reset_pkg.vhd
@@ -409,6 +410,21 @@ targets:
       - PIPEOUT=false
 
   #---------------------------------------
+  sim_soc_abort_next:
+  #---------------------------------------
+    << : *sim_soc
+    description     : Simulation of sbi_icn (UVVM), SoC configuration - a master releases cs before ready, the next access to the same target gets its own response
+    parameters      :
+      - TESTS_LIST=abort_next
+      - MASTER_SEL=fix
+      - TARGET_SEL=or
+      - TARGET_ADDR_ENCODING=binary
+      - INTERNAL_DEFAULT_SLAVE=false
+      - WAIT_STATES=2
+      - PIPEIN=false
+      - PIPEOUT=false
+
+  #---------------------------------------
   sim_soc_latency:
   #---------------------------------------
     << : *sim_soc
@@ -474,7 +490,7 @@ targets:
     << : *sim_soc
     description     : Simulation of sbi_icn (UVVM), sbi_pipe on every master and target port (roundrobin, mux, internal default slave, 1 wait state per target index) - every scenario
     parameters      :
-      - TESTS_LIST=simple,default_slave,exhaustive,arbitration,contention,latency,clock_enable,reset
+      - TESTS_LIST=simple,default_slave,exhaustive,arbitration,contention,abort_next,latency,clock_enable,reset
       - MASTER_SEL=roundrobin
       - TARGET_SEL=mux
       - TARGET_ADDR_ENCODING=binary
@@ -484,12 +500,27 @@ targets:
       - PIPEOUT=true
 
   #---------------------------------------
+  sim_pipeout_abort_next:
+  #---------------------------------------
+    << : *sim_soc
+    description     : Simulation of sbi_icn (UVVM), SoC configuration with sbi_pipe on every target port - a master releases cs before ready, the next access to the same target gets its own response
+    parameters      :
+      - TESTS_LIST=abort_next
+      - MASTER_SEL=fix
+      - TARGET_SEL=or
+      - TARGET_ADDR_ENCODING=binary
+      - INTERNAL_DEFAULT_SLAVE=false
+      - WAIT_STATES=2
+      - PIPEIN=false
+      - PIPEOUT=true
+
+  #---------------------------------------
   sim_one_hot:
   #---------------------------------------
     << : *sim_soc
     description     : Simulation of sbi_icn (UVVM), one-hot address decoding (roundrobin, or, internal default slave, 1 wait state per target index) - every scenario
     parameters      :
-      - TESTS_LIST=simple,default_slave,exhaustive,arbitration,contention,abort,latency,clock_enable,reset
+      - TESTS_LIST=simple,default_slave,exhaustive,arbitration,contention,abort,abort_next,latency,clock_enable,reset
       - MASTER_SEL=roundrobin
       - TARGET_SEL=or
       - TARGET_ADDR_ENCODING=one_hot
