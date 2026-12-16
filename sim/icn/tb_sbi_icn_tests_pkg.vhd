@@ -32,7 +32,7 @@ use     work.tb_sbi_icn_bfm_pkg.all;
 package tb_sbi_icn_tests_pkg is
 
   -- Names of the scenarios (valid items of TESTS_LIST)
-  constant C_TESTS : string := "simple,default_slave,exhaustive,arbitration,contention,abort,latency,clock_enable,reset";
+  constant C_TESTS : string := "simple,default_slave,exhaustive,arbitration,contention,abort,abort_next,latency,clock_enable,reset";
 
   -- false : the scenario name does not apply to the configuration cfg
   function test_applies
@@ -68,6 +68,12 @@ package body tb_sbi_icn_tests_pkg is
         res := res or cfg.wait_states(t) >= 1;
       end loop;
       return res and not cfg.pipein;
+    elsif string_eq(name, "abort_next")
+    then
+      for t in 0 to C_NB_MEM-1 loop
+        res := res or cfg.wait_states(t) >= 1;
+      end loop;
+      return res;
     end if;
     return true;
   end function;
@@ -99,6 +105,9 @@ package body tb_sbi_icn_tests_pkg is
     elsif string_eq(name, "abort")
     then
       work.tb_sbi_icn_abort_pkg.run        (cfg, clk, sbi_ifs);
+    elsif string_eq(name, "abort_next")
+    then
+      work.tb_sbi_icn_abort_next_pkg.run   (cfg, clk, sbi_ifs);
     elsif string_eq(name, "latency")
     then
       work.tb_sbi_icn_latency_pkg.run      (cfg, clk, sbi_ifs);
