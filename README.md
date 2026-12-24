@@ -115,7 +115,7 @@ Only `cs` is decoded: `re`, `we` and `wdata` go to every target. The local addre
 
 | Name | Type | Default | Description |
 |------|------|---------|-------------|
-| `NAME` | string | `"sbi_icn"` | Instance name, visible in `info` of `sbi_tgts_o`. Prefix of the simulation reports |
+| `NAME` | string | `"sbi_icn"` | Instance name, given to the masters in `info` instead of the name of the target. Prefix of the simulation reports |
 | `NB_MASTER` | positive | `1` | Number of master ports |
 | `MASTER_SEL` | string | `"fix"` | Arbitration: `"fix"` (lowest index first) or `"roundrobin"` |
 | `NB_TARGET` | positive | `1` | Number of target ports, the external default slave included |
@@ -180,7 +180,7 @@ Rules of the address map:
 
 ![Two masters request in the same cycle](doc/icn-arbitration.svg)
 
-The arbiter grants a master on a clock edge where the bus is idle (`busy = 0`). The request then reaches its target, and the bus is released on the edge where the target answers `ready = 1`. The grant cycle is there even with a single master.
+The arbiter grants a master on a clock edge where the bus is idle (`busy = 0`). The request then reaches its target, and the bus is released on the edge where the target answers `ready = 1`. The grant cycle is there even with a single master. There is no timeout: while a target keeps `ready = 0`, all the masters wait, even for another target.
 
 - `"fix"`: the lowest index wins. Master 0 keeps the bus as long as it requests back-to-back, except with `PIPEIN_ENABLE = '1'`: the pipe stage leaves idle cycles between its requests.
 - `"roundrobin"`: the search starts after the last granted master, so the masters are served in turn. After reset, it starts from master 0.
@@ -246,7 +246,7 @@ It runs with `"fix"`, `"or"` and an external default slave (`sim_soc_<name>`). T
 | `clock_enable` | `cke_i = 0` before and after the grant holds the access |
 | `reset` | A request held through a reset is served after it; a reset during an access cancels it |
 
-Not simulated: `NB_MASTER` other than 2, and targets with `TARGET_ADDR_WIDTH = 0`. The `lint_*` and `syn_*` targets cover them. The testbench was checked by mutation testing: see [sim/README.md](sim/README.md). How to run the targets or a list of scenarios, and the CI: [verification flow](https://github.com/deuskane/asylum-project/blob/main/doc/verification.md).
+Not simulated: `NB_MASTER` other than 2, targets with `TARGET_ADDR_WIDTH = 0` (both are only elaborated and synthesized), and pipe stages on the master ports only or on some of the target ports only. The testbench was checked by mutation testing: see [sim/README.md](sim/README.md). How to run the targets or a list of scenarios, and the CI: [verification flow](https://github.com/deuskane/asylum-project/blob/main/doc/verification.md).
 
 ## Dependencies and Related IPs
 
