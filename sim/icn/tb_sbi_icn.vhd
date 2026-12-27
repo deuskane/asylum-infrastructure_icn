@@ -225,12 +225,13 @@ begin
     signal   mem      : mem_t := (others => (others => '0'));
     signal   addr_idx : natural range 0 to 2**C_AW-1;
     signal   wait_cnt : natural range 0 to C_WAIT := 0;
+    signal   ready_q  : std_logic := '0';
     signal   ack      : std_logic;
   begin
     addr_idx            <= to_integer(unsigned(sbi_inis_o(i).addr(C_AW-1 downto 0)));
-    ack                 <= sbi_inis_o(i).cs when wait_cnt = C_WAIT else '0';
+    ack                 <= ready_q;
 
-    sbi_tgts_i(i).ready <= ack                when sbi_inis_o(i).cs = '1' else '1';
+    sbi_tgts_i(i).ready <= ready_q;
     sbi_tgts_i(i).rdata <= mem(addr_idx)      when ack              = '1' else
                            not mem(addr_idx)  when sbi_inis_o(i).cs = '1' else
                            (others => '1');
@@ -243,6 +244,7 @@ begin
         if arst_b_i = '0'
         then
           wait_cnt <= 0;
+          ready_q  <= '0';
         elsif cke_i = '1'
         then
           if sbi_inis_o(i).cs = '1'
@@ -251,11 +253,16 @@ begin
             check_value((sbi_inis_o(i).re xor sbi_inis_o(i).we) = '1', error, "Target " & integer'image(i) & " : either re or we", C_SCOPE, msg_id => ID_NEVER);
           end if;
 
-          if sbi_inis_o(i).cs = '0' or ack = '1'
+          if sbi_inis_o(i).cs = '0' or ready_q = '1'
           then
             wait_cnt <= 0;
+            ready_q  <= '0';
+          elsif wait_cnt = C_WAIT
+          then
+            ready_q  <= '1';
           else
             wait_cnt <= wait_cnt + 1;
+            ready_q  <= '0';
           end if;
 
           if ack = '1' and sbi_inis_o(i).we = '1'

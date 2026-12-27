@@ -34,13 +34,15 @@ architecture rtl of sbi_icn_mux_tgt is
 begin
 
   gen_algo_sel_or: if TARGET_SEL = "or" generate
-    process (sbi_tgts_i, sbi_tgt_ds_i) is
+    process (sbi_tgts_i, sbi_tgt_ds_i, tgt_cs_i) is
       variable v_sbi_tgt : sbi_tgt_t(rdata(sbi_tgt_o.rdata'range));
     begin
       -- Initialisation avec la réponse de l'esclave par défaut
       v_sbi_tgt := sbi_tgt_ds_i;
       for tgt in 0 to NB_TARGET-1 loop
-        v_sbi_tgt := v_sbi_tgt or sbi_tgts_i(tgt);
+        if tgt_cs_i(tgt) = '1' then
+          v_sbi_tgt := v_sbi_tgt or sbi_tgts_i(tgt);
+        end;
       end loop;
       v_sbi_tgt.info.name := to_sbi_name(NAME);
       sbi_tgt_o <= v_sbi_tgt;
