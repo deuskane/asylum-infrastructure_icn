@@ -33,9 +33,11 @@ CAPI=2:
 # 2026-12-16  1.4.1    mrosiere sbi_pipe drops the response of an aborted
 #                               transfer (was given to the next transfer) ;
 #                               scenario abort_next
+# 2027-01-01  1.4.2    mrosiere ready does not depend on cs : the response is
+#                               selected by the address only (issue #16)
 #-----------------------------------------------------------------------------
 
-name        : asylum:infrastructure:icn:1.4.1
+name        : asylum:infrastructure:icn:1.4.2
 description : Interconnection
 
 #=========================================

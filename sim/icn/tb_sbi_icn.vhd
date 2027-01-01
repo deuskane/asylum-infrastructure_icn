@@ -176,11 +176,14 @@ begin
 
   -----------------------------------------------------------------------------
   -- Monitors : at most one master gets ready in a cycle, and only a master
-  -- with a pending request ; at most one target port is selected
+  -- with a pending request, or that has just released it (aborted transfer :
+  -- ready does not depend on cs, so it does not fall with it, and the master
+  -- ignores it) ; at most one target port is selected
   -----------------------------------------------------------------------------
   p_monitor : process (clk_i)
     variable v_nb_ready : natural;
     variable v_nb_cs    : natural;
+    variable v_cs_prev  : std_logic_vector(C_NB_MASTER-1 downto 0) := (others => '0'); -- Requests of the previous cycle
   begin
     if rising_edge(clk_i) and arst_b_i = '1'
     then
@@ -190,8 +193,9 @@ begin
         if sbi_tgts_o(m).ready = '1'
         then
           v_nb_ready := v_nb_ready + 1;
-          check_value(sbi_inis_i(m).cs = '1', error, "Master " & integer'image(m) & " got ready without request", C_SCOPE, msg_id => ID_NEVER);
+          check_value(sbi_inis_i(m).cs = '1' or v_cs_prev(m) = '1', error, "Master " & integer'image(m) & " got ready without request", C_SCOPE, msg_id => ID_NEVER);
         end if;
+        v_cs_prev(m) := sbi_inis_i(m).cs;
       end loop;
       check_value(v_nb_ready <= 1, error, "Several masters got ready in the same cycle", C_SCOPE, msg_id => ID_NEVER);
 

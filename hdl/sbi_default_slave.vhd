@@ -9,6 +9,7 @@
 -- Revisions  :
 -- Date        Version  Author   Description
 -- 2026/05/22  1.0      mrosiere Created
+-- 2027/01/01  1.1      mrosiere ready does not depend on cs (issue #16)
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -35,7 +36,7 @@ architecture rtl of sbi_default_slave is
 begin
 
   -- Default Slave is ready for any access and returns 0 data with an info name "Default" for debugging purposes
-  sbi_tgt_o.ready     <= sbi_ini_i.cs;
+  sbi_tgt_o.ready     <= '1';
   sbi_tgt_o.rdata     <= (sbi_tgt_o.rdata'range => '0');
   sbi_tgt_o.info.name <= to_sbi_name(NAME & ".default_slave");
 
