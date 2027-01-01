@@ -39,12 +39,13 @@ package tb_sbi_icn_bfm_pkg is
   constant C_NB_MASTER  : positive := 2;            -- Masters of the bench
   constant C_NB_MEM     : positive := 3;            -- Memory targets (0x00, 0x40, 0x80 or 0x20, 0x40, 0x80)
   constant C_MAX_TARGET : positive := C_NB_MEM + 1; -- With the external default slave
+  constant C_ADDR_WIDTH : positive := 32;           -- Addresses of the bench (the DUT takes the ADDR_WIDTH low bits)
   constant C_TIMEOUT    : positive := 100;          -- Max cycles of an access driven cycle by cycle
 
   subtype  byte_t is std_logic_vector(SBI_DATA_WIDTH-1 downto 0);
 
   -- UVVM SBI interface of a master, constrained with the SBI widths
-  subtype  t_sbi_if_constrained is t_sbi_if(addr  (SBI_ADDR_WIDTH-1 downto 0),
+  subtype  t_sbi_if_constrained is t_sbi_if(addr  (C_ADDR_WIDTH-1 downto 0),
                                             wdata (SBI_DATA_WIDTH-1 downto 0),
                                             rdata (SBI_DATA_WIDTH-1 downto 0));
   type     t_sbi_if_array is array (integer range <>) of t_sbi_if_constrained;
@@ -52,10 +53,10 @@ package tb_sbi_icn_bfm_pkg is
   -- Configuration of the bench, computed from the generics of tb_sbi_icn
   type t_tb_cfg is record
     nb_target    : positive;                          -- Target ports of the DUT
-    id           : sbi_addrs_t(0 to C_MAX_TARGET-1);  -- Base address of each target port
+    id           : sbi_addrs_t(0 to C_MAX_TARGET-1)(C_ADDR_WIDTH-1 downto 0);  -- Base address of each target port
     width        : naturals_t (0 to C_MAX_TARGET-1);  -- Local address width of each target port (memory model of 2**width bytes)
     wait_states  : naturals_t (0 to C_MAX_TARGET-1);  -- Wait states of each target port
-    ds_addr      : sbi_addrs_t(0 to 1);               -- Two unmapped addresses (default slave)
+    ds_addr      : sbi_addrs_t(0 to 1)(C_ADDR_WIDTH-1 downto 0);               -- Two unmapped addresses (default slave)
     ds_is_memory : boolean;                           -- External default slave : memory model on the last target port
     roundrobin   : boolean;                           -- MASTER_SEL = "roundrobin" (else "fix")
     pipein       : boolean;                           -- sbi_pipe on every master port
@@ -84,7 +85,7 @@ package tb_sbi_icn_bfm_pkg is
   -- One access : write data, or expected read data
   type t_access is record
     we   : std_logic;
-    addr : unsigned(SBI_ADDR_WIDTH-1 downto 0);
+    addr : unsigned(C_ADDR_WIDTH-1 downto 0);
     data : byte_t;
   end record t_access;
 

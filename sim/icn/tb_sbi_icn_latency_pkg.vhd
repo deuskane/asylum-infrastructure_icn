@@ -83,7 +83,7 @@ package body tb_sbi_icn_latency_pkg is
     ;signal   sbi_ifs  : inout t_sbi_if_array
     ) is
     variable v_cnt  : natural;
-    variable v_addr : unsigned(SBI_ADDR_WIDTH-1 downto 0);
+    variable v_addr : unsigned(C_ADDR_WIDTH-1 downto 0);
     variable v_nb   : natural;
   begin
     -- Target ports, then the internal default slave

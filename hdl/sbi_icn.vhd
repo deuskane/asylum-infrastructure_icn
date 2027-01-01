@@ -13,6 +13,7 @@
 -- 2025/05/08  1.2      mrosiere Change to into downto
 -- 2026/05/22  1.3      mrosiere Add external default slave
 -- 2027/01/01  1.4      mrosiere ready does not depend on cs : the response is selected by the address only (issue #16)
+-- 2027/01/01  1.5      mrosiere Addresses of any width (TARGET_ID as wide as the address of the bus)
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -32,7 +33,7 @@ entity sbi_icn is
     MASTER_SEL             : string     := "fix";   -- "fix" / "roundrobin"
     NB_TARGET              : positive   := 1;       -- Number of Target Port
     TARGET_SEL             : string     := "or";    -- "or" / "mux"
-    TARGET_ID              : sbi_addrs_t;
+    TARGET_ID              : sbi_addrs_t;           -- Base address of each target, as wide as the address of the bus
     TARGET_ADDR_WIDTH      : naturals_t ;
     TARGET_ADDR_ENCODING   : string     ;           -- "binary" / "one_hot"
     INTERNAL_DEFAULT_SLAVE : boolean    := True;    -- If True, a default slave is implemented internally.
@@ -57,6 +58,26 @@ entity sbi_icn is
 end entity sbi_icn;
 
 architecture rtl of sbi_icn is
+
+  -- Base addresses, each one (MSB downto 0) : a literal (x"80") is ascending
+  function to_downto(v : sbi_addrs_t) return sbi_addrs_t is
+    variable r : sbi_addrs_t(v'range)(v(v'low)'length-1 downto 0);
+  begin
+    for i in v'range loop
+      r(i) := v(i);
+    end loop;
+    return r;
+  end function to_downto;
+
+  constant TGT_ID           : sbi_addrs_t(TARGET_ID'range)(TARGET_ID(TARGET_ID'low)'length-1 downto 0) := to_downto(TARGET_ID);
+
+  -- Last address of a target : its base address, the local address bits at 1
+  function last_addr(tgt : natural) return std_logic_vector is
+    variable r : std_logic_vector(TGT_ID(tgt)'length-1 downto 0) := TGT_ID(tgt);
+  begin
+    r(TARGET_ADDR_WIDTH(tgt)-1 downto 0) := (others => '1');
+    return r;
+  end function last_addr;
 
   -- Constants
   constant NB_TARGET_INT    : positive   := NB_TARGET - (1-boolean'pos(INTERNAL_DEFAULT_SLAVE));
@@ -168,7 +189,7 @@ begin  -- architecture rtl
         NAME           => NAME,
         SIZE_DATA      => SBI_DATA_WIDTH ,
         SIZE_ADDR_IP   => TARGET_ADDR_WIDTH(NB_TARGET-1),
-        ID             => TARGET_ID        (NB_TARGET-1),
+        ID             => TGT_ID           (NB_TARGET-1),
         ADDR_ENCODING  => TARGET_ADDR_ENCODING
         )
       port map(
@@ -216,7 +237,7 @@ begin  -- architecture rtl
         NAME           => NAME,
         SIZE_DATA      => SBI_DATA_WIDTH ,
         SIZE_ADDR_IP   => TARGET_ADDR_WIDTH(tgt),
-        ID             => TARGET_ID        (tgt),
+        ID             => TGT_ID           (tgt),
         ADDR_ENCODING  => TARGET_ADDR_ENCODING
         )
       port map(
@@ -264,13 +285,13 @@ begin  -- architecture rtl
 
     -- Check each target configuration and address range
     for tgt in 0 to NB_TARGET-1 loop
-      report "["&NAME&"]["& sbi_tgts_i(tgt).info.name &"] Target["&to_hstring(TARGET_ID(tgt))&" .. "&to_hstring(unsigned(TARGET_ID(tgt)) + 2**TARGET_ADDR_WIDTH(tgt) - 1)&"] Address : "&integer'image(TARGET_ADDR_WIDTH(tgt)) severity note;
+      report "["&NAME&"]["& sbi_tgts_i(tgt).info.name &"] Target["&to_hstring(TGT_ID(tgt))&" .. "&to_hstring(last_addr(tgt))&"] Address : "&integer'image(TARGET_ADDR_WIDTH(tgt)) severity note;
 
       -- Ensure only one bit is set for one-hot encoding
       if (TARGET_ADDR_ENCODING = "one_hot")
       then
-        report "  * Index : " &integer'image(onehot_to_integer(TARGET_ID(tgt))) severity note;
-        if (count_ones(TARGET_ID(tgt)) /= 1)
+        report "  * Index : " &integer'image(onehot_to_integer(TGT_ID(tgt))) severity note;
+        if (count_ones(TGT_ID(tgt)) /= 1)
         then
            report "["&NAME&"]["& sbi_tgts_i(tgt).info.name &"] Error: Target " & integer'image(tgt) & " ID must be one-hot encoded" severity failure;
         end if;
@@ -280,11 +301,11 @@ begin  -- architecture rtl
         -- the other one, or a part of its own address space is unreachable
         for tgt2 in 0 to NB_TARGET_INT-1
         loop
-          if (count_ones(TARGET_ID(tgt2)) = 1) and
-             (TARGET_ADDR_WIDTH(tgt) > onehot_to_integer(TARGET_ID(tgt2)))
+          if (count_ones(TGT_ID(tgt2)) = 1) and
+             (TARGET_ADDR_WIDTH(tgt) > onehot_to_integer(TGT_ID(tgt2)))
           then
              report "["&NAME&"] Error: One-hot overlap: Target " & integer'image(tgt) & " (" & sbi_tgts_i(tgt).info.name & ") local address width " & integer'image(TARGET_ADDR_WIDTH(tgt)) &
-                    " includes the select bit " & integer'image(onehot_to_integer(TARGET_ID(tgt2))) &
+                    " includes the select bit " & integer'image(onehot_to_integer(TGT_ID(tgt2))) &
                     " of Target " & integer'image(tgt2) & " (" & sbi_tgts_i(tgt2).info.name & ")"
                     severity failure;
           end if;
@@ -297,7 +318,7 @@ begin  -- architecture rtl
       if (TARGET_ADDR_ENCODING = "binary")
       then
         if (TARGET_ADDR_WIDTH(tgt) > 0) and
-           (unsigned(TARGET_ID(tgt)(TARGET_ADDR_WIDTH(tgt)-1 downto 0)) /= 0)
+           (unsigned(TGT_ID(tgt)(TARGET_ADDR_WIDTH(tgt)-1 downto 0)) /= 0)
         then
            report "["&NAME&"]["& sbi_tgts_i(tgt).info.name &"] Error: Target " & integer'image(tgt) & " ID must have the lower " & integer'image(TARGET_ADDR_WIDTH(tgt)) & " bits set to 0" severity failure;
         end if;
@@ -305,7 +326,7 @@ begin  -- architecture rtl
 
       -- Specific checks for External Default Slave configuration
       if not INTERNAL_DEFAULT_SLAVE and tgt = NB_TARGET-1 then
-        if unsigned(TARGET_ID(tgt)) /= 0 then
+        if unsigned(TGT_ID(tgt)) /= 0 then
            report "["&NAME&"]["& sbi_tgts_i(tgt).info.name &"] Error: External Default Slave (last target) must have ID=0" severity failure;
         end if;
         if TARGET_ADDR_WIDTH(tgt) /= sbi_inis_i(0).addr'length then
@@ -316,13 +337,13 @@ begin  -- architecture rtl
       -- Check for overlapping address ranges between targets
       for tgt2 in tgt+1 to NB_TARGET_INT-1 
       loop
-        if (unsigned(TARGET_ID(tgt))  <= (unsigned(TARGET_ID(tgt2)) + 2**TARGET_ADDR_WIDTH(tgt2) - 1)) and
-           (unsigned(TARGET_ID(tgt2)) <= (unsigned(TARGET_ID(tgt))  + 2**TARGET_ADDR_WIDTH(tgt)  - 1))
+        if (unsigned(TGT_ID(tgt))  <= unsigned(last_addr(tgt2))) and
+           (unsigned(TGT_ID(tgt2)) <= unsigned(last_addr(tgt)))
         then
            report "["&NAME&"] Error: Overlap detected between:" &
-                  " Target " & integer'image(tgt)  & " (" & sbi_tgts_i(tgt).info.name  & ") [" & to_hstring(TARGET_ID(tgt))  & " .. " & to_hstring(unsigned(TARGET_ID(tgt))  + 2**TARGET_ADDR_WIDTH(tgt)  - 1) & "]" &
+                  " Target " & integer'image(tgt)  & " (" & sbi_tgts_i(tgt).info.name  & ") [" & to_hstring(TGT_ID(tgt))  & " .. " & to_hstring(last_addr(tgt)) & "]" &
                   " and " &
-                  " Target " & integer'image(tgt2) & " (" & sbi_tgts_i(tgt2).info.name & ") [" & to_hstring(TARGET_ID(tgt2)) & " .. " & to_hstring(unsigned(TARGET_ID(tgt2)) + 2**TARGET_ADDR_WIDTH(tgt2) - 1) & "]"
+                  " Target " & integer'image(tgt2) & " (" & sbi_tgts_i(tgt2).info.name & ") [" & to_hstring(TGT_ID(tgt2)) & " .. " & to_hstring(last_addr(tgt2)) & "]"
                   severity failure;
         end if;
       end loop;

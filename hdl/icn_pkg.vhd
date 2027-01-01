@@ -28,7 +28,7 @@ component sbi_icn is
     MASTER_SEL             : string     := "fix";   -- "fix" / "roundrobin"
     NB_TARGET              : positive   := 1;       -- Number of Target Port
     TARGET_SEL             : string     := "or";    -- "or" / "mux"
-    TARGET_ID              : sbi_addrs_t;
+    TARGET_ID              : sbi_addrs_t;           -- Base address of each target, as wide as the address of the bus
     TARGET_ADDR_WIDTH      : naturals_t ;
     TARGET_ADDR_ENCODING   : string     ;           -- "binary" / "one_hot"
     INTERNAL_DEFAULT_SLAVE : boolean    := True;    -- If True, a default slave is implemented internally.
@@ -114,7 +114,7 @@ component sbi_wrapper_target is
     NAME           : string  := "sbi_icn";
     SIZE_DATA      : natural := 8;
     SIZE_ADDR_IP   : natural := 0;
-    ID             : std_logic_vector (SBI_ADDR_WIDTH-1 downto 0) := (others => '0');
+    ID             : std_logic_vector; -- Base address, (MSB downto 0), as wide as the address of the bus
     ADDR_ENCODING  : string  := "binary"  -- "binary" / "one_hot"
      );
   -- =====[ Interfaces ]==========================
