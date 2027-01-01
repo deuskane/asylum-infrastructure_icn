@@ -95,6 +95,8 @@ Top-level entity: **`sbi_icn`** ([hdl/sbi_icn.vhd](hdl/sbi_icn.vhd)).
 
 Only `cs` is decoded: `re`, `we` and `wdata` go to every target. The local address is extended with zeros to the width of the bus.
 
+`ready` never depends on `cs` in the same cycle: the address alone selects the response. A master must ignore `ready` while its `cs` is 0. A target may drive any `ready` while its `cs` is 0.
+
 ### sbi_pipe: register stage of one SBI link
 
 [hdl/sbi_pipe.vhd](hdl/sbi_pipe.vhd) registers the request and the response of one SBI link. `sbi_icn` uses it for its pipe stages. It adds 2 clock cycles to each access.
@@ -138,29 +140,29 @@ Rules of the address map:
 
 ## Resources
 
-**SkyWater sky130, version 1.4.1**
+**SkyWater sky130, version 1.4.2**
 
 | Rule | Description | Objective | Area (µm²) | kGE | Fmax (MHz) |
 |---|---|---|---|---|---|
-| `syn_default` | `sbi_icn`, `NB_TARGET = 10` | speed<br>area | 694<br>561 | 0.18<br>0.15 | 622.2<br>462.1 |
-| `syn_picosoc_icn1` | `sbi_icn`, `NB_TARGET = 3`, `INTERNAL_DEFAULT_SLAVE = false` | speed<br>area | 221<br>206 | 0.06<br>0.06 | 701.9<br>497.4 |
-| `syn_picosoc_rr` | `sbi_icn`, `NB_MASTER = 2`, `MASTER_SEL = "roundrobin"`, `NB_TARGET = 10` | speed<br>area | 1070<br>846 | 0.28<br>0.23 | 437.1<br>291.1 |
-| `syn_tb` | `sbi_icn`, `NB_MASTER = 2`, `MASTER_SEL = "roundrobin"`, `NB_TARGET = 3`, `TARGET_SEL = "mux"` | speed<br>area | 677<br>479 | 0.18<br>0.13 | 609.8<br>557.0 |
-| `syn_tb_pipe` | `sbi_icn`, `NB_MASTER = 2`, `MASTER_SEL = "roundrobin"`, `NB_TARGET = 3`, `TARGET_SEL = "mux"`, `PIPEOUT_ENABLE = "111"`, `PIPEIN_ENABLE = '1'` | speed<br>area | 6422<br>5987 | 1.71<br>1.59 | 441.9<br>272.4 |
-| `syn_one_hot` | `sbi_icn`, `NB_MASTER = 3`, `NB_TARGET = 4`, `TARGET_ADDR_ENCODING = "one_hot"` | speed<br>area | 780<br>691 | 0.21<br>0.18 | 554.8<br>367.2 |
-| `syn_width0` | `sbi_icn`, `NB_TARGET = 3`, `TARGET_ADDR_WIDTH = (0, 0, 7)` | speed<br>area | 262<br>228 | 0.07<br>0.06 | 638.1<br>453.2 |
+| `syn_default` | `sbi_icn`, `NB_TARGET = 10` | speed<br>area | 774<br>661 | 0.21<br>0.18 | 634.8<br>413.5 |
+| `syn_picosoc_icn1` | `sbi_icn`, `NB_TARGET = 3`, `INTERNAL_DEFAULT_SLAVE = false` | speed<br>area | 275<br>223 | 0.07<br>0.06 | 808.5<br>501.1 |
+| `syn_picosoc_rr` | `sbi_icn`, `NB_MASTER = 2`, `MASTER_SEL = "roundrobin"`, `NB_TARGET = 10` | speed<br>area | 1189<br>895 | 0.32<br>0.24 | 489.9<br>328.4 |
+| `syn_tb` | `sbi_icn`, `NB_MASTER = 2`, `MASTER_SEL = "roundrobin"`, `NB_TARGET = 3`, `TARGET_SEL = "mux"` | speed<br>area | 598<br>492 | 0.16<br>0.13 | 742.6<br>493.9 |
+| `syn_tb_pipe` | `sbi_icn`, `NB_MASTER = 2`, `MASTER_SEL = "roundrobin"`, `NB_TARGET = 3`, `TARGET_SEL = "mux"`, `PIPEOUT_ENABLE = "111"`, `PIPEIN_ENABLE = '1'` | speed<br>area | 6411<br>6013 | 1.71<br>1.60 | 441.5<br>329.1 |
+| `syn_one_hot` | `sbi_icn`, `NB_MASTER = 3`, `NB_TARGET = 4`, `TARGET_ADDR_ENCODING = "one_hot"` | speed<br>area | 739<br>629 | 0.20<br>0.17 | 545.6<br>448.0 |
+| `syn_width0` | `sbi_icn`, `NB_TARGET = 3`, `TARGET_ADDR_WIDTH = (0, 0, 7)` | speed<br>area | 273<br>230 | 0.07<br>0.06 | 824.6<br>526.1 |
 
-**Lattice ECP5, version 1.4.1**
+**Lattice ECP5, version 1.4.2**
 
 | Rule | Description | Objective | LUT4 | FF | CCU2C | LUTRAM | MUX | BRAM | DSP | Fmax (MHz) |
 |---|---|---|---|---|---|---|---|---|---|---|
-| `syn_default` | `sbi_icn`, `NB_TARGET = 10` | speed<br>area | 135<br>88 | 1<br>1 | 0<br>0 | 0<br>0 | 49<br>11 | 0<br>0 | 0<br>0 | 169.4<br>143.9 |
-| `syn_picosoc_icn1` | `sbi_icn`, `NB_TARGET = 3`, `INTERNAL_DEFAULT_SLAVE = false` | speed<br>area | 90<br>25 | 1<br>1 | 0<br>0 | 0<br>0 | 69<br>0 | 0<br>0 | 0<br>0 | 245.7<br>210.9 |
-| `syn_picosoc_rr` | `sbi_icn`, `NB_MASTER = 2`, `MASTER_SEL = "roundrobin"`, `NB_TARGET = 10` | speed<br>area | 216<br>116 | 3<br>3 | 0<br>0 | 0<br>0 | 83<br>13 | 0<br>0 | 0<br>0 | 146.6<br>128.2 |
-| `syn_tb` | `sbi_icn`, `NB_MASTER = 2`, `MASTER_SEL = "roundrobin"`, `NB_TARGET = 3`, `TARGET_SEL = "mux"` | speed<br>area | 87<br>52 | 3<br>3 | 0<br>0 | 0<br>0 | 46<br>0 | 0<br>0 | 0<br>0 | 251.4<br>170.8 |
-| `syn_tb_pipe` | `sbi_icn`, `NB_MASTER = 2`, `MASTER_SEL = "roundrobin"`, `NB_TARGET = 3`, `TARGET_SEL = "mux"`, `PIPEOUT_ENABLE = "111"`, `PIPEIN_ENABLE = '1'` | speed<br>area | 217<br>158 | 157<br>157 | 0<br>0 | 0<br>0 | 63<br>7 | 0<br>0 | 0<br>0 | 177.9<br>122.6 |
-| `syn_one_hot` | `sbi_icn`, `NB_MASTER = 3`, `NB_TARGET = 4`, `TARGET_ADDR_ENCODING = "one_hot"` | speed<br>area | 102<br>77 | 3<br>3 | 0<br>0 | 0<br>0 | 45<br>22 | 0<br>0 | 0<br>0 | 185.2<br>155.2 |
-| `syn_width0` | `sbi_icn`, `NB_TARGET = 3`, `TARGET_ADDR_WIDTH = (0, 0, 7)` | speed<br>area | 46<br>26 | 1<br>1 | 0<br>0 | 0<br>0 | 22<br>0 | 0<br>0 | 0<br>0 | 197.4<br>204.4 |
+| `syn_default` | `sbi_icn`, `NB_TARGET = 10` | speed<br>area | 175<br>96 | 1<br>1 | 0<br>0 | 0<br>0 | 97<br>11 | 0<br>0 | 0<br>0 | 179.6<br>136.7 |
+| `syn_picosoc_icn1` | `sbi_icn`, `NB_TARGET = 3`, `INTERNAL_DEFAULT_SLAVE = false` | speed<br>area | 40<br>26 | 1<br>1 | 0<br>0 | 0<br>0 | 25<br>8 | 0<br>0 | 0<br>0 | 258.1<br>227.1 |
+| `syn_picosoc_rr` | `sbi_icn`, `NB_MASTER = 2`, `MASTER_SEL = "roundrobin"`, `NB_TARGET = 10` | speed<br>area | 308<br>123 | 3<br>3 | 0<br>0 | 0<br>0 | 190<br>11 | 0<br>0 | 0<br>0 | 162.4<br>123.7 |
+| `syn_tb` | `sbi_icn`, `NB_MASTER = 2`, `MASTER_SEL = "roundrobin"`, `NB_TARGET = 3`, `TARGET_SEL = "mux"` | speed<br>area | 71<br>53 | 3<br>3 | 0<br>0 | 0<br>0 | 25<br>0 | 0<br>0 | 0<br>0 | 286.0<br>219.4 |
+| `syn_tb_pipe` | `sbi_icn`, `NB_MASTER = 2`, `MASTER_SEL = "roundrobin"`, `NB_TARGET = 3`, `TARGET_SEL = "mux"`, `PIPEOUT_ENABLE = "111"`, `PIPEIN_ENABLE = '1'` | speed<br>area | 261<br>158 | 157<br>157 | 0<br>0 | 0<br>0 | 104<br>9 | 0<br>0 | 0<br>0 | 205.9<br>137.6 |
+| `syn_one_hot` | `sbi_icn`, `NB_MASTER = 3`, `NB_TARGET = 4`, `TARGET_ADDR_ENCODING = "one_hot"` | speed<br>area | 85<br>82 | 3<br>3 | 0<br>0 | 0<br>0 | 32<br>27 | 0<br>0 | 0<br>0 | 214.0<br>193.3 |
+| `syn_width0` | `sbi_icn`, `NB_TARGET = 3`, `TARGET_ADDR_WIDTH = (0, 0, 7)` | speed<br>area | 37<br>28 | 1<br>1 | 0<br>0 | 0<br>0 | 9<br>1 | 0<br>0 | 0<br>0 | 230.4<br>206.2 |
 
 [How the figures are measured](https://github.com/deuskane/asylum-project/blob/main/doc/resources.md). The address maps are in [syn/sbi_icn_wrapper.vhd](syn/sbi_icn_wrapper.vhd); the decoding is `"binary"` unless the row says otherwise. The measure already puts registers around `sbi_icn`: the Fmax of `syn_tb_pipe` does not show the paths that the pipe stages cut in a design.
 

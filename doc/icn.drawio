@@ -157,7 +157,7 @@
         <mxCell id="icn-ov-38" value="..." style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;verticalAlign=middle;rounded=0;fontSize=20;align=center;" vertex="1" parent="1">
           <mxGeometry x="660" y="255" width="60" height="40" as="geometry"/>
         </mxCell>
-        <mxCell id="icn-ov-39" value="default slave: cs and not any_cs&lt;br&gt;sbi_default_slave (internal)" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+        <mxCell id="icn-ov-39" value="default slave: cs and not any_sel&lt;br&gt;sbi_default_slave (internal)" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
           <mxGeometry x="600" y="380" width="170" height="50" as="geometry"/>
         </mxCell>
         <mxCell id="icn-ov-40" value="INTERNAL_DEFAULT_SLAVE = false: wrapper and pipe of the last target port, S port NB_TARGET-1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;verticalAlign=middle;rounded=0;fontSize=10;fontColor=#666666;fontStyle=2;align=left;" vertex="1" parent="1">
@@ -172,7 +172,7 @@
             <mxPoint x="685" y="490" as="targetPoint"/>
           </mxGeometry>
         </mxCell>
-        <mxCell id="icn-ov-43" value="responses, tgt_cs" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;verticalAlign=middle;rounded=0;fontSize=11;align=left;" vertex="1" parent="1">
+        <mxCell id="icn-ov-43" value="responses, tgt_sel" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;verticalAlign=middle;rounded=0;fontSize=11;align=left;" vertex="1" parent="1">
           <mxGeometry x="690" y="460" width="220" height="30" as="geometry"/>
         </mxCell>
         <mxCell id="icn-ov-44" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" edge="1" parent="1">
