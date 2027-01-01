@@ -82,7 +82,7 @@ component sbi_icn_mux_tgt is
   port (
     sbi_tgts_i   : in  sbi_tgts_t(NB_TARGET-1 downto 0);
     sbi_tgt_ds_i : in  sbi_tgt_t;
-    tgt_cs_i     : in  std_logic_vector(NB_TARGET-1 downto 0);
+    tgt_sel_i    : in  std_logic_vector(NB_TARGET-1 downto 0); -- Target addressed (cs not included)
     sbi_tgt_o    : out sbi_tgt_t
   );
 end component sbi_icn_mux_tgt;
@@ -115,13 +115,11 @@ component sbi_wrapper_target is
     SIZE_DATA      : natural := 8;
     SIZE_ADDR_IP   : natural := 0;
     ID             : std_logic_vector (SBI_ADDR_WIDTH-1 downto 0) := (others => '0');
-    ADDR_ENCODING  : string  := "binary"; -- "binary" / "one_hot"
-    TGT_ZEROING    : boolean := false
-    
+    ADDR_ENCODING  : string  := "binary"  -- "binary" / "one_hot"
      );
   -- =====[ Interfaces ]==========================
   port (
-    cs_o                : out   std_logic;
+    sel_o               : out   std_logic; -- Address of this target (cs not included)
 
     -- To IP
     sbi_ini_o           : out   sbi_ini_t;

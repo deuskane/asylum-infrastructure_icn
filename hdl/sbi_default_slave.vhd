@@ -9,6 +9,7 @@
 -- Revisions  :
 -- Date        Version  Author   Description
 -- 2026/05/22  1.0      mrosiere Created
+-- 2027/01/01  1.1      mrosiere ready does not depend on cs (issue #16)
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -32,23 +33,12 @@ entity sbi_default_slave is
 end entity sbi_default_slave;
 
 architecture rtl of sbi_default_slave is
-  signal ready_q : std_logic;
 begin
+
   -- Default Slave is ready for any access and returns 0 data with an info name "Default" for debugging purposes
-  sbi_tgt_o.ready     <= ready_q;
+  sbi_tgt_o.ready     <= '1';
   sbi_tgt_o.rdata     <= (sbi_tgt_o.rdata'range => '0');
   sbi_tgt_o.info.name <= to_sbi_name(NAME & ".default_slave");
-
-  p_ready : process (clk_i, arst_b_i) is
-  begin
-    if arst_b_i = '0' then
-      ready_q <= '0';
-    elsif rising_edge(clk_i) then
-      if cke_i = '1' then
-        ready_q <= sbi_ini_i.cs;
-      end if;
-    end if;
-  end process p_ready;
 
 -- pragma translate_off
   process (clk_i) is

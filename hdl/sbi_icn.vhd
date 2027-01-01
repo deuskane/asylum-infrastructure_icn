@@ -12,6 +12,7 @@
 -- 2025/04/08  1.1      mrosiere Add selection algo
 -- 2025/05/08  1.2      mrosiere Change to into downto
 -- 2026/05/22  1.3      mrosiere Add external default slave
+-- 2027/01/01  1.4      mrosiere ready does not depend on cs : the response is selected by the address only (issue #16)
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -59,7 +60,6 @@ architecture rtl of sbi_icn is
 
   -- Constants
   constant NB_TARGET_INT    : positive   := NB_TARGET - (1-boolean'pos(INTERNAL_DEFAULT_SLAVE));
-  constant TGT_ZEROING      : boolean    := TARGET_SEL = "or";
 
   -- Input Pipe
   signal   sbi_inis_pipein  : sbi_inis_t (NB_MASTER-1 downto 0)(addr (sbi_inis_i(0).addr'range), 
@@ -77,8 +77,8 @@ architecture rtl of sbi_icn is
   signal   sbi_tgt_ds       : sbi_tgt_t(rdata(SBI_DATA_WIDTH -1 downto 0));
   
   -- Target Selection
-  signal   tgt_cs           : std_logic_vector(NB_TARGET-1 downto 0);
-  signal   any_cs           : std_logic;
+  signal   tgt_sel          : std_logic_vector(NB_TARGET-1 downto 0); -- Target addressed (cs not included)
+  signal   any_sel          : std_logic;
   signal   sbi_tgts         : sbi_tgts_t (NB_TARGET-1 downto 0)(rdata(SBI_DATA_WIDTH -1 downto 0));
 
   -- Output Pipe 
@@ -135,13 +135,13 @@ begin  -- architecture rtl
   --------------------------------------------------------------------------------
   -- Detection if at least one target is addressed
   -- Don't take into account the default slave if it is implemented internally
-  any_cs        <= or tgt_cs(NB_TARGET_INT-1 downto 0);
+  any_sel       <= or tgt_sel(NB_TARGET_INT-1 downto 0);
   
   -- Signal preparation for the default slave
   process (ALL) is
   begin
     sbi_ini_ds    <= sbi_ini_mux;
-    sbi_ini_ds.cs <= sbi_ini_mux.cs and not any_cs;
+    sbi_ini_ds.cs <= sbi_ini_mux.cs and not any_sel;
   end process;
 
   gen_internal_ds: if INTERNAL_DEFAULT_SLAVE 
@@ -169,16 +169,18 @@ begin  -- architecture rtl
         SIZE_DATA      => SBI_DATA_WIDTH ,
         SIZE_ADDR_IP   => TARGET_ADDR_WIDTH(NB_TARGET-1),
         ID             => TARGET_ID        (NB_TARGET-1),
-        ADDR_ENCODING  => TARGET_ADDR_ENCODING,
-        TGT_ZEROING    => TGT_ZEROING
+        ADDR_ENCODING  => TARGET_ADDR_ENCODING
         )
       port map(
-        cs_o           => tgt_cs    (NB_TARGET-1),
+        sel_o          => open          ,
         sbi_ini_i      => sbi_ini_ds    ,
         sbi_tgt_o      => sbi_tgts  (NB_TARGET-1),
         sbi_ini_o      => sbi_inis_pipeout(NB_TARGET-1),
         sbi_tgt_i      => sbi_tgts_pipeout(NB_TARGET-1)
         );
+
+        -- Its range is the whole address space: it is addressed when no other target is
+        tgt_sel(NB_TARGET-1) <= not any_sel;
 
         sbi_tgt_ds <= sbi_tgt_null(sbi_tgt_ds);
 
@@ -198,7 +200,7 @@ begin  -- architecture rtl
     port map (
       sbi_tgts_i   => sbi_tgts,
       sbi_tgt_ds_i => sbi_tgt_ds,
-      tgt_cs_i     => tgt_cs,
+      tgt_sel_i    => tgt_sel,
       sbi_tgt_o    => sbi_tgt_mux
     );
   
@@ -215,11 +217,10 @@ begin  -- architecture rtl
         SIZE_DATA      => SBI_DATA_WIDTH ,
         SIZE_ADDR_IP   => TARGET_ADDR_WIDTH(tgt),
         ID             => TARGET_ID        (tgt),
-        ADDR_ENCODING  => TARGET_ADDR_ENCODING,
-        TGT_ZEROING    => TGT_ZEROING
+        ADDR_ENCODING  => TARGET_ADDR_ENCODING
         )
       port map(
-        cs_o           => tgt_cs    (tgt),
+        sel_o          => tgt_sel   (tgt),
         sbi_ini_i      => sbi_ini_mux    ,
         sbi_tgt_o      => sbi_tgts  (tgt),
         sbi_ini_o      => sbi_inis_pipeout(tgt),
