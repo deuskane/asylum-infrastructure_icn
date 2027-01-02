@@ -8,6 +8,7 @@ scenario fail. Each scenario was run alone.
 1. [Mutants of the interconnect](#mutants-of-the-interconnect)
 2. [Mutant of the aborted transfer](#mutant-of-the-aborted-transfer)
 3. [Mutants of the response selection](#mutants-of-the-response-selection)
+4. [Mutants of the clock domain crossing](#mutants-of-the-clock-domain-crossing)
 
 ## Mutants of the interconnect
 
@@ -31,3 +32,13 @@ An `sbi_pipe` that gives the response of an aborted transfer to the next one is 
 `sim_soc_exhaustive`, `sim_basic` and `sim_one_hot`: `ready` or `rdata` of a target not selected
 not forced to 0, default slave always or never selected (internal and external), request not gated
 by `cs`.
+
+## Mutants of the clock domain crossing
+
+14 mutants of `sbi_cdc` (version 1.6.0), all killed by the `sim_cdc_*` targets:
+
+- a request started without waiting for `idle`, changed during the access, or cleared by the reset;
+- the response of an aborted access given, or the next one dropped;
+- `done` set too early or released too early, wait states of the target ignored;
+- the read data stored outside `ready`, a wrong address;
+- a register of a side without reset.

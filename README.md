@@ -33,6 +33,8 @@ Part of the [Asylum project](https://github.com/deuskane/asylum-project), a coll
 
 `sbi_icn` connects the SBI masters of a design (CPU, DMA...) to its SBI targets (memories, peripherals). An arbiter grants the bus to one master at a time. The address of the access selects the target, which receives only its local address. The response goes back to the granted master. An access that hits no target goes to a default slave.
 
+A second entity, `sbi_cdc`, connects a master and a target that have different clocks.
+
 ## Features
 
 - Any number of masters, with a fixed-priority or round-robin arbitration
@@ -43,6 +45,7 @@ Part of the [Asylum project](https://github.com/deuskane/asylum-project), a coll
 - Two clock cycles per access with no wait state and no pipe stage
 - Optional register stage on the master ports and on each target port, to cut the timing paths
 - In simulation: report of the address map, and stop on an invalid one
+- `sbi_cdc`: SBI link between two unrelated clocks, with one reset per side
 
 ## Block Diagram
 
@@ -113,6 +116,21 @@ Only `cs` is decoded: `re`, `we` and `wdata` go to every target. The local addre
 | `sbi_ini_i`, `sbi_tgt_o` | in, out | Request and response, master side |
 | `sbi_ini_o`, `sbi_tgt_i` | out, in | Request and response, target side |
 
+### sbi_cdc: SBI link between two clocks
+
+[hdl/sbi_cdc.vhd](hdl/sbi_cdc.vhd) gives the accesses of a master on `s_clk_i` to a target on `m_clk_i`, one at a time. The two clocks have no relation. See [Clock domain crossing](#clock-domain-crossing).
+
+| Generic | Type | Default | Description |
+|---------|------|---------|-------------|
+| `NAME` | string | `"sbi_cdc"` | Name given to the master in `info` |
+
+| Name | Direction | Description |
+|------|-----------|-------------|
+| `s_clk_i`, `s_arst_b_i` | in | Clock and asynchronous reset, active low, of the master side |
+| `s_sbi_ini_i`, `s_sbi_tgt_o` | in, out | Request and response, master side |
+| `m_clk_i`, `m_arst_b_i` | in | Clock and asynchronous reset, active low, of the target side |
+| `m_sbi_ini_o`, `m_sbi_tgt_i` | out, in | Request and response, target side |
+
 ## Configuration
 
 | Name | Type | Default | Description |
@@ -140,7 +158,7 @@ Rules of the address map:
 
 ## Resources
 
-**SkyWater sky130, version 1.4.2**
+**SkyWater sky130, version 1.6.0**
 
 | Rule | Description | Objective | Area (µm²) | kGE | Fmax (MHz) |
 |---|---|---|---|---|---|
@@ -151,8 +169,10 @@ Rules of the address map:
 | `syn_tb_pipe` | `sbi_icn`, `NB_MASTER = 2`, `MASTER_SEL = "roundrobin"`, `NB_TARGET = 3`, `TARGET_SEL = "mux"`, `PIPEOUT_ENABLE = "111"`, `PIPEIN_ENABLE = '1'` | speed<br>area | 6411<br>6013 | 1.71<br>1.60 | 441.5<br>329.1 |
 | `syn_one_hot` | `sbi_icn`, `NB_MASTER = 3`, `NB_TARGET = 4`, `TARGET_ADDR_ENCODING = "one_hot"` | speed<br>area | 739<br>629 | 0.20<br>0.17 | 545.6<br>448.0 |
 | `syn_width0` | `sbi_icn`, `NB_TARGET = 3`, `TARGET_ADDR_WIDTH = (0, 0, 7)` | speed<br>area | 273<br>230 | 0.07<br>0.06 | 824.6<br>526.1 |
+| `syn_cdc_addr8` | `sbi_cdc`, 8-bit addresses | speed<br>area | -<br>1159 | -<br>0.31 | -<br>- |
+| `syn_cdc_addr32` | `sbi_cdc`, 32-bit addresses | speed<br>area | -<br>1861 | -<br>0.50 | -<br>- |
 
-**Lattice ECP5, version 1.4.2**
+**Lattice ECP5, version 1.6.0**
 
 | Rule | Description | Objective | LUT4 | FF | CCU2C | LUTRAM | MUX | BRAM | DSP | Fmax (MHz) |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -163,8 +183,10 @@ Rules of the address map:
 | `syn_tb_pipe` | `sbi_icn`, `NB_MASTER = 2`, `MASTER_SEL = "roundrobin"`, `NB_TARGET = 3`, `TARGET_SEL = "mux"`, `PIPEOUT_ENABLE = "111"`, `PIPEIN_ENABLE = '1'` | speed<br>area | 261<br>158 | 157<br>157 | 0<br>0 | 0<br>0 | 104<br>9 | 0<br>0 | 0<br>0 | 205.9<br>137.6 |
 | `syn_one_hot` | `sbi_icn`, `NB_MASTER = 3`, `NB_TARGET = 4`, `TARGET_ADDR_ENCODING = "one_hot"` | speed<br>area | 85<br>82 | 3<br>3 | 0<br>0 | 0<br>0 | 32<br>27 | 0<br>0 | 0<br>0 | 214.0<br>193.3 |
 | `syn_width0` | `sbi_icn`, `NB_TARGET = 3`, `TARGET_ADDR_WIDTH = (0, 0, 7)` | speed<br>area | 37<br>28 | 1<br>1 | 0<br>0 | 0<br>0 | 9<br>1 | 0<br>0 | 0<br>0 | 230.4<br>206.2 |
+| `syn_cdc_addr8` | `sbi_cdc`, 8-bit addresses | speed<br>area | -<br>24 | -<br>39 | -<br>0 | -<br>0 | -<br>0 | -<br>0 | -<br>0 | -<br>- |
+| `syn_cdc_addr32` | `sbi_cdc`, 32-bit addresses | speed<br>area | -<br>24 | -<br>63 | -<br>0 | -<br>0 | -<br>0 | -<br>0 | -<br>0 | -<br>- |
 
-[How the figures are measured](https://github.com/deuskane/asylum-project/blob/main/doc/resources.md). The address maps are in [syn/sbi_icn_wrapper.vhd](syn/sbi_icn_wrapper.vhd); the decoding is `"binary"` unless the row says otherwise. The measure already puts registers around `sbi_icn`: the Fmax of `syn_tb_pipe` does not show the paths that the pipe stages cut in a design.
+[How the figures are measured](https://github.com/deuskane/asylum-project/blob/main/doc/resources.md). The address maps are in [syn/sbi_icn_wrapper.vhd](syn/sbi_icn_wrapper.vhd); the decoding is `"binary"` unless the row says otherwise. The measure already puts registers around `sbi_icn`: the Fmax of `syn_tb_pipe` does not show the paths that the pipe stages cut in a design. `sbi_cdc` has two clocks: its Fmax is not measured.
 
 ## Theory of Operation
 
@@ -176,6 +198,7 @@ Rules of the address map:
 | [hdl/sbi_default_slave.vhd](hdl/sbi_default_slave.vhd) | `sbi_default_slave` | Internal default slave |
 | [hdl/sbi_icn_mux_tgt.vhd](hdl/sbi_icn_mux_tgt.vhd) | `sbi_icn_mux_tgt` | Response merge |
 | [hdl/sbi_pipe.vhd](hdl/sbi_pipe.vhd) | `sbi_pipe` | Optional register stage |
+| [hdl/sbi_cdc.vhd](hdl/sbi_cdc.vhd) | `sbi_cdc` | Link between two clocks, not used by `sbi_icn` |
 | [hdl/icn_pkg.vhd](hdl/icn_pkg.vhd) | `icn_pkg` | Package with the components of these units |
 
 ### Arbitration
@@ -221,6 +244,26 @@ The interconnect recovers from an early release of `cs`, for example when a mast
 
 Without a pipe stage, the path between the granted master and its target is combinational: a target can answer while `cke_i = 0`.
 
+### Clock domain crossing
+
+`sbi_cdc` uses a handshake. Only three bits cross through a synchronizer: `req`, `idle` and `done`.
+
+| Step | Master side | | Target side |
+|------|-------------|---|-------------|
+| 1 | Stores the request, `req = 1` | → | |
+| 2 | | ← | `idle = 0`, does the access |
+| 3 | | ← | Stores the read data, `done = 1` |
+| 4 | Gives `ready`, `req = 0` | → | |
+| 5 | | ← | `done = 0`, then `idle = 1`: ready for the next access |
+
+- **Latency**: without wait state of the target, the master gets `ready` after about 4 to 5 cycles of each clock. An access just after another one also waits for step 5.
+- **Interrupts**: the master gets `ready` after the target has changed its state. A flag cleared by the access is already at 0 in a register of the target side.
+- **Abort**: if the master drops `cs` before `ready`, the target still does the access, and its response is dropped.
+- **Resets**: one side can be reset alone. After a reset of the master side, the access in progress ends on the target side before the next one starts. During a reset of the target side, the access waits; it starts again from its beginning after the reset, so the target can see it twice. A reset lasts at least 5 cycles of the slowest clock, and each side needs a reset released on its own clock.
+
+> [!IMPORTANT]
+> Timing constraints: the two clocks are asynchronous, so the tool must not time the paths between them. The request and the read data have no synchronizer: they are stable before the other side reads them, if their delay is below 2 cycles of the clock that reads them (`set_max_delay -datapath_only`, or the equivalent of the tool).
+
 ## Registers
 
 This IP has no software-visible registers.
@@ -248,13 +291,25 @@ It runs with `"fix"`, `"or"` and an external default slave (`sim_soc_<name>`). F
 | `clock_enable` | `cke_i = 0` before and after the grant holds the access |
 | `reset` | A request held through a reset is served after it; a reset during an access cancels it |
 
-Not simulated: `NB_MASTER` other than 2, targets with `TARGET_ADDR_WIDTH = 0` (both are only elaborated and synthesized), and pipe stages on the master ports only or on some of the target ports only. The testbench was checked by mutation testing: see [sim/README.md](sim/README.md). How to run the targets or a list of scenarios, and the CI: [verification flow](https://github.com/deuskane/asylum-project/blob/main/doc/verification.md).
+[sim/cdc/tb_sbi_cdc.vhd](sim/cdc/tb_sbi_cdc.vhd) tests `sbi_cdc` between a master driven cycle by cycle and a memory with random wait states. Each scenario runs with three pairs of periods (`sim_cdc_<periods>_<name>`): `same`, `slow_target` and `fast_target`.
+
+| Scenario | Checks |
+|----------|--------|
+| `access` | Random writes and reads, with pauses between them: each access seen once by the target, with its address and its data |
+| `back_to_back` | `cs` kept at 1 between the accesses: one `ready` for each one |
+| `latency` | Time from the request to `ready`, without wait state |
+| `abort` | `cs` dropped at each cycle of an access: the next access gets its own response |
+| `reset_s` | Reset of the master side at each cycle of an access: the target side sees a complete access, and the next ones are right |
+| `reset_m` | Reset of the target side at each cycle of an access: the access is done after the reset |
+
+Not simulated: metastability, `NB_MASTER` other than 2, targets with `TARGET_ADDR_WIDTH = 0` (both are only elaborated and synthesized), and pipe stages on the master ports only or on some of the target ports only. The testbench was checked by mutation testing: see [sim/README.md](sim/README.md). How to run the targets or a list of scenarios, and the CI: [verification flow](https://github.com/deuskane/asylum-project/blob/main/doc/verification.md).
 
 ## Dependencies and Related IPs
 
 | Core | Repository | Purpose |
 |------|------------|---------|
 | `asylum:utils:pkg` (>= 1.10.0 for the testbench) | [asylum-utils-pkg](https://github.com/deuskane/asylum-utils-pkg) | `sbi_pkg`, `logic_pkg`, `convert_pkg`, `string_pkg` |
+| `asylum:target:techmap` | [asylum-target-techmap](https://github.com/deuskane/asylum-target-techmap) | `sync2dffrn`, the synchronizer of `sbi_cdc` |
 | `asylum:utils:ghdl_synth`, `asylum:utils:yosys_synth` | [asylum-utils-generators](https://github.com/deuskane/asylum-utils-generators) | Scripts of the lint and syn targets |
 | `bitvis:verification:uvvm` | [UVVM](https://github.com/UVVM/UVVM) | Verification library, SBI BFM |
 
