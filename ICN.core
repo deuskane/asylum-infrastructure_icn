@@ -35,9 +35,11 @@ CAPI=2:
 #                               scenario abort_next
 # 2027-01-01  1.4.2    mrosiere ready does not depend on cs : the response is
 #                               selected by the address only (issue #16)
+# 2027-01-01  1.5.0    mrosiere Addresses of any width (TARGET_ID, sbi_addrs_t of
+#                               utils:pkg 1.14.0), sim_addr32
 #-----------------------------------------------------------------------------
 
-name        : asylum:infrastructure:icn:1.4.2
+name        : asylum:infrastructure:icn:1.5.0
 description : Interconnection
 
 #=========================================
@@ -58,7 +60,7 @@ filesets:
     file_type    : vhdlSource-2008
     logical_name : asylum
     depend       :
-      - asylum:utils:pkg
+      - ">=asylum:utils:pkg:1.14.0"
 
 
   #---------------------------------------
@@ -491,6 +493,22 @@ targets:
       - PIPEOUT=false
 
   #---------------------------------------
+  sim_addr32:
+  #---------------------------------------
+    << : *sim_soc
+    description     : Simulation of sbi_icn (UVVM), 32-bit addresses (roundrobin, mux, internal default slave, no wait state) - every scenario
+    parameters      :
+      - TESTS_LIST=simple,default_slave,exhaustive,arbitration,contention,latency,clock_enable,reset
+      - ADDR_WIDTH=32
+      - MASTER_SEL=roundrobin
+      - TARGET_SEL=mux
+      - TARGET_ADDR_ENCODING=binary
+      - INTERNAL_DEFAULT_SLAVE=true
+      - WAIT_STATES=0
+      - PIPEIN=false
+      - PIPEOUT=false
+
+  #---------------------------------------
   sim_pipe:
   #---------------------------------------
     << : *sim_soc
@@ -616,4 +634,10 @@ parameters :
     description : Testbench only, target i answers after WAIT_STATES*i cycles
     datatype    : int
     default     : 0
+    paramtype   : generic
+
+  ADDR_WIDTH :
+    description : Testbench only, address width of the interconnect (8 to 32)
+    datatype    : int
+    default     : 8
     paramtype   : generic

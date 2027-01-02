@@ -22,6 +22,7 @@
 -- 2025-05-08  1.3      mrosiere CS depends of input cs Delete clock/reset port
 -- 2027-01-01  1.4      mrosiere sel_o instead of cs_o : the response is selected by the address only
 --                               (issue #16), in sbi_icn_mux_tgt (TGT_ZEROING deleted)
+-- 2027-01-01  1.5      mrosiere ID as wide as the address of the bus
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -38,7 +39,7 @@ entity sbi_wrapper_target is
     NAME           : string  := "sbi_icn";
     SIZE_DATA      : natural := 8;
     SIZE_ADDR_IP   : natural := 0;
-    ID             : std_logic_vector (SBI_ADDR_WIDTH-1 downto 0) := (others => '0');
+    ID             : std_logic_vector; -- Base address, (MSB downto 0), as wide as the address of the bus
     ADDR_ENCODING  : string  := "binary"  -- "binary" / "one_hot"
      );
   -- =====[ Interfaces ]==========================

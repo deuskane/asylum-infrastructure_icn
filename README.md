@@ -88,7 +88,7 @@ Top-level entity: **`sbi_icn`** ([hdl/sbi_icn.vhd](hdl/sbi_icn.vhd)).
 | Clock, reset | `clk_i` | in | std_logic | Clock, the only clock of the IP |
 | | `cke_i` | in | std_logic | Clock enable of the arbiter and of the pipe stages (see [Clock enable](#clock-enable)) |
 | | `arst_b_i` | in | std_logic | Asynchronous reset, active low |
-| Bus, masters | `sbi_inis_i` | in | sbi_inis_t(NB_MASTER-1 downto 0) | SBI requests of the masters: at most 8 address bits, 8-bit data |
+| Bus, masters | `sbi_inis_i` | in | sbi_inis_t(NB_MASTER-1 downto 0) | SBI requests of the masters: addresses of any width, 8-bit data |
 | | `sbi_tgts_o` | out | sbi_tgts_t(NB_MASTER-1 downto 0) | SBI responses to the masters. Only the granted master gets `ready` |
 | Bus, targets | `sbi_inis_o` | out | sbi_inis_t(NB_TARGET-1 downto 0) | SBI requests to the targets, with the same widths as `sbi_inis_i` |
 | | `sbi_tgts_i` | in | sbi_tgts_t(NB_TARGET-1 downto 0) | SBI responses of the targets. `info` is used only in the simulation reports |
@@ -122,7 +122,7 @@ Only `cs` is decoded: `re`, `we` and `wdata` go to every target. The local addre
 | `MASTER_SEL` | string | `"fix"` | Arbitration: `"fix"` (lowest index first) or `"roundrobin"` |
 | `NB_TARGET` | positive | `1` | Number of target ports, the external default slave included |
 | `TARGET_SEL` | string | `"or"` | Response merge. `"or"`: OR of the responses, forced to 0 for the targets not selected. `"mux"`: response of the selected target |
-| `TARGET_ID` | sbi_addrs_t | none | Per target: base address (`"binary"`) or select bit (`"one_hot"`), 8 bits |
+| `TARGET_ID` | sbi_addrs_t | none | Per target: base address (`"binary"`) or select bit (`"one_hot"`), as wide as the address of the bus |
 | `TARGET_ADDR_WIDTH` | naturals_t | none | Per target: number of local address bits. 0 for a single register |
 | `TARGET_ADDR_ENCODING` | string | none | `"binary"` or `"one_hot"`: see [Address decoding](#address-decoding) |
 | `INTERNAL_DEFAULT_SLAVE` | boolean | `true` | `false`: the last target port is the default slave |
@@ -233,7 +233,7 @@ This IP needs no software. Software sees each target at the addresses set by `TA
 
 [sim/icn/tb_sbi_icn.vhd](sim/icn/tb_sbi_icn.vhd) tests `sbi_icn` with 2 masters (SBI BFM, or requests driven cycle by cycle) and 3 memory targets with a configurable number of wait states. A target not selected drives `ready = 1` and wrong data. Monitors check on every cycle that at most one master gets `ready` and at most one target is selected.
 
-It runs with `"fix"`, `"or"` and an external default slave (`sim_soc_<name>`). Three other configurations run all the scenarios that apply: `sim_basic` (`"roundrobin"`, `"mux"`), `sim_pipe` (the same with all the pipe stages) and `sim_one_hot`. `sim_pipeout_abort_next` has pipe stages on the target ports only.
+It runs with `"fix"`, `"or"` and an external default slave (`sim_soc_<name>`). Four other configurations run all the scenarios that apply: `sim_basic` (`"roundrobin"`, `"mux"`), `sim_addr32` (the same with 32-bit addresses), `sim_pipe` (the same with all the pipe stages) and `sim_one_hot`. `sim_pipeout_abort_next` has pipe stages on the target ports only.
 
 | Scenario | Checks |
 |----------|--------|

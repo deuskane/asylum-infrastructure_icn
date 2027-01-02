@@ -56,6 +56,7 @@ entity tb_sbi_icn is
    ;TARGET_ADDR_ENCODING   : string  := "binary"    -- "binary" / "one_hot"
    ;INTERNAL_DEFAULT_SLAVE : boolean := false       -- false : the default slave is a memory model on the last target port
    ;WAIT_STATES            : natural := 2           -- Target i answers after WAIT_STATES*i cycles
+   ;ADDR_WIDTH             : positive := 8          -- Address width of the DUT : 8 to 32 (32 : "binary", internal default slave)
    ;PIPEIN                 : boolean := false       -- true : sbi_pipe stage on every master port (PIPEIN_ENABLE  = '1')
    ;PIPEOUT                : boolean := false       -- true : sbi_pipe stage on every target port (PIPEOUT_ENABLE = all '1')
   );
@@ -74,12 +75,14 @@ architecture sim of tb_sbi_icn is
   -- one_hot : select bits 5, 6 and 7, 5 bits of local address space
   --           Target 0: 0x20 to 0x3F, Target 1: 0x40 to 0x5F, Target 2: 0x80 to 0x9F, unmapped: 0x00 to 0x1F
   -- External default slave (last target) : ID 0, full address width
+  -- ADDR_WIDTH = 32 : same low bytes, each target has other high bits. The unmapped
+  --           addresses are in a target if the high bits are not decoded
   function tb_cfg return t_tb_cfg is
     variable res : t_tb_cfg;
   begin
     res.nb_target    := C_NB_TARGET;
     res.id           := (others => (others => '0'));
-    res.width        := (others => SBI_ADDR_WIDTH);
+    res.width        := (others => ADDR_WIDTH);
     res.ds_is_memory := not INTERNAL_DEFAULT_SLAVE;
     res.roundrobin   := MASTER_SEL = "roundrobin";
     res.pipein       := PIPEIN;
@@ -87,10 +90,10 @@ architecture sim of tb_sbi_icn is
     for t in 0 to C_NB_MEM-1 loop
       if TARGET_ADDR_ENCODING = "one_hot"
       then
-        res.id   (t) := std_logic_vector(to_unsigned(2**(5+t), SBI_ADDR_WIDTH));
+        res.id   (t) := std_logic_vector(to_unsigned(2**(5+t), C_ADDR_WIDTH));
         res.width(t) := 5;
       else
-        res.id   (t) := std_logic_vector(to_unsigned(64*t    , SBI_ADDR_WIDTH));
+        res.id   (t) := std_logic_vector(to_unsigned(64*t    , C_ADDR_WIDTH));
         res.width(t) := 6;
       end if;
     end loop;
@@ -99,9 +102,14 @@ architecture sim of tb_sbi_icn is
     end loop;
     if TARGET_ADDR_ENCODING = "one_hot"
     then
-      res.ds_addr := (x"00", x"1F");
+      res.ds_addr := (x"00000000", x"0000001F");
+    elsif ADDR_WIDTH = 32
+    then
+      res.id     (1)(31 downto 8) := x"200000";
+      res.id     (2)(31 downto 8) := x"FFFFFF";
+      res.ds_addr := (x"00000100", x"7FFFFFBF");
     else
-      res.ds_addr := (x"C0", x"FF");
+      res.ds_addr := (x"000000C0", x"000000FF");
     end if;
     return res;
   end function tb_cfg;
@@ -113,7 +121,16 @@ architecture sim of tb_sbi_icn is
     if b then return '1'; else return '0'; end if;
   end function to_sl;
 
-  constant C_TARGET_ID         : sbi_addrs_t(0 to C_NB_TARGET-1) := C_CFG.id(0 to C_NB_TARGET-1);
+  function dut_id return sbi_addrs_t is
+    variable res : sbi_addrs_t(0 to C_NB_TARGET-1)(ADDR_WIDTH-1 downto 0);
+  begin
+    for t in res'range loop
+      res(t) := C_CFG.id(t)(ADDR_WIDTH-1 downto 0);
+    end loop;
+    return res;
+  end function dut_id;
+
+  constant C_TARGET_ID         : sbi_addrs_t(0 to C_NB_TARGET-1)(ADDR_WIDTH-1 downto 0) := dut_id;
   constant C_TARGET_ADDR_WIDTH : naturals_t (0 to C_NB_TARGET-1) := C_CFG.width(0 to C_NB_TARGET-1);
 
   signal   clk_i          : std_logic := '0';
@@ -122,15 +139,15 @@ architecture sim of tb_sbi_icn is
   signal   arst_b_i       : std_logic := '0';
 
   -- SBI ports of the DUT
-  signal   sbi_inis_i     : sbi_inis_t (C_NB_MASTER-1 downto 0)(addr (SBI_ADDR_WIDTH-1 downto 0),
+  signal   sbi_inis_i     : sbi_inis_t (C_NB_MASTER-1 downto 0)(addr (ADDR_WIDTH-1 downto 0),
                                                                 wdata(SBI_DATA_WIDTH-1 downto 0));
   signal   sbi_tgts_o     : sbi_tgts_t (C_NB_MASTER-1 downto 0)(rdata(SBI_DATA_WIDTH-1 downto 0));
-  signal   sbi_inis_o     : sbi_inis_t (C_NB_TARGET-1 downto 0)(addr (SBI_ADDR_WIDTH-1 downto 0),
+  signal   sbi_inis_o     : sbi_inis_t (C_NB_TARGET-1 downto 0)(addr (ADDR_WIDTH-1 downto 0),
                                                                 wdata(SBI_DATA_WIDTH-1 downto 0));
   signal   sbi_tgts_i     : sbi_tgts_t (C_NB_TARGET-1 downto 0)(rdata(SBI_DATA_WIDTH-1 downto 0));
 
   -- UVVM SBI interface of each master
-  signal   sbi_ifs        : t_sbi_if_array(0 to C_NB_MASTER-1) := (others => init_sbi_if_signals(SBI_ADDR_WIDTH, SBI_DATA_WIDTH));
+  signal   sbi_ifs        : t_sbi_if_array(0 to C_NB_MASTER-1) := (others => init_sbi_if_signals(C_ADDR_WIDTH, SBI_DATA_WIDTH));
 
 begin
 
@@ -166,7 +183,7 @@ begin
   gen_master_if: for m in 0 to C_NB_MASTER-1
   generate
     sbi_inis_i(m).cs    <= sbi_ifs(m).cs;
-    sbi_inis_i(m).addr  <= std_logic_vector(sbi_ifs(m).addr);
+    sbi_inis_i(m).addr  <= std_logic_vector(sbi_ifs(m).addr(ADDR_WIDTH-1 downto 0));
     sbi_inis_i(m).re    <= sbi_ifs(m).rena;
     sbi_inis_i(m).we    <= sbi_ifs(m).wena;
     sbi_inis_i(m).wdata <= sbi_ifs(m).wdata;
@@ -296,7 +313,7 @@ begin
 
     for i in 1 to list_length(TESTS_LIST) loop
       -- Reset pulse, masters idle, clock enabled : each scenario starts from reset
-      sbi_ifs <= (others => init_sbi_if_signals(SBI_ADDR_WIDTH, SBI_DATA_WIDTH));
+      sbi_ifs <= (others => init_sbi_if_signals(C_ADDR_WIDTH, SBI_DATA_WIDTH));
       cke_i   <= '1';
       do_reset(clk_i, arst_b_i);
 
