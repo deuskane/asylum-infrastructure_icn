@@ -37,9 +37,10 @@ CAPI=2:
 #                               selected by the address only (issue #16)
 # 2027-01-01  1.5.0    mrosiere Addresses of any width (TARGET_ID, sbi_addrs_t of
 #                               utils:pkg 1.14.0), sim_addr32
+# 2027-01-02  1.6.0    mrosiere sbi_cdc : SBI link between two clocks
 #-----------------------------------------------------------------------------
 
-name        : asylum:infrastructure:icn:1.5.0
+name        : asylum:infrastructure:icn:1.6.0
 description : Interconnection
 
 #=========================================
@@ -53,6 +54,7 @@ filesets:
       - hdl/icn_pkg.vhd
       - hdl/sbi_default_slave.vhd
       - hdl/sbi_pipe.vhd
+      - hdl/sbi_cdc.vhd
       - hdl/sbi_icn_mux_mst.vhd
       - hdl/sbi_icn_mux_tgt.vhd
       - hdl/sbi_icn.vhd
@@ -61,6 +63,7 @@ filesets:
     logical_name : asylum
     depend       :
       - ">=asylum:utils:pkg:1.14.0"
+      - asylum:target:techmap                 # sync2dffrn (sbi_cdc)
 
 
   #---------------------------------------
@@ -88,10 +91,20 @@ filesets:
 
 
   #---------------------------------------
+  sim_cdc:
+  #---------------------------------------
+    files        :
+      - sim/cdc/tb_sbi_cdc.vhd
+    file_type    : vhdlSource-2008
+    depend       :
+      - bitvis:verification:uvvm
+
+  #---------------------------------------
   syn:
   #---------------------------------------
     files        :
       - syn/sbi_icn_wrapper.vhd
+      - syn/sbi_cdc_wrapper.vhd
     file_type    : vhdlSource-2008
     logical_name : asylum
     # ghdl_synth.sh / ghdl_synth.mk (pre_run hook of lint_ghdl_synth_*)
@@ -213,6 +226,21 @@ targets:
       - ADDR_MAP=width0
 
   #---------------------------------------
+  lint_ghdl_cdc :
+  #---------------------------------------
+    << : *lint_ghdl
+    description     : Lint with GHDL (-Wall analysis and elaboration of sbi_cdc_wrapper)
+    toplevel        : asylum.sbi_cdc_wrapper
+
+  #---------------------------------------
+  lint_ghdl_synth_cdc :
+  #---------------------------------------
+    << : *lint_ghdl_synth
+    description     : Synthesis check of sbi_cdc_wrapper, 32-bit addresses
+    toplevel        : asylum.sbi_cdc_wrapper
+    parameters      : [ADDR_WIDTH=32]
+
+  #---------------------------------------
   # Synthesis : size of sbi_icn_wrapper with the generics of the target,
   # sky130 and Lattice ECP5 (area and Fmax), by Yosys and its GHDL plugin.
   # Same configurations as lint_ghdl_synth_*.
@@ -287,6 +315,22 @@ targets:
     description     : Synthesis (sky130, ECP5) of sbi_icn_wrapper, single-register targets (0-bit address width)
     parameters      :
       - ADDR_MAP=width0
+
+  #---------------------------------------
+  syn_cdc_addr8 :
+  #---------------------------------------
+    << : *syn
+    description     : Synthesis (sky130, ECP5) of sbi_cdc_wrapper, 8-bit addresses
+    toplevel        : asylum.sbi_cdc_wrapper
+    parameters      : [ADDR_WIDTH=8]
+
+  #---------------------------------------
+  syn_cdc_addr32 :
+  #---------------------------------------
+    << : *syn
+    description     : Synthesis (sky130, ECP5) of sbi_cdc_wrapper, 32-bit addresses
+    toplevel        : asylum.sbi_cdc_wrapper
+    parameters      : [ADDR_WIDTH=32]
 
   #---------------------------------------
   # tb_sbi_icn (sim/icn) : compiled once per configuration, scenarios
@@ -553,6 +597,147 @@ targets:
       - PIPEIN=false
       - PIPEOUT=false
 
+  #---------------------------------------
+  # tb_sbi_cdc (sim/cdc) : one target per scenario and per pair of periods
+  #---------------------------------------
+  _sim_cdc : &sim_cdc
+    << : *default
+    description     : Simulation of sbi_cdc (UVVM) - base of sim_cdc_*, leading _ keeps it out of the CI and of nonreg_sim
+    filesets_append : [sim_cdc]
+    toplevel        : tb_sbi_cdc
+    parameters      : [TEST=access]
+    default_tool    : ghdl
+    tools :
+      ghdl :
+        analyze_options : ["-Wall", "-frelaxed"]
+        run_options     : ["--ieee-asserts=disable"]
+
+  #---------------------------------------
+  sim_cdc_same_access :
+  #---------------------------------------
+    << : *sim_cdc
+    description     : Simulation of sbi_cdc (UVVM), same period - random accesses, each one done once by the target
+    parameters      : [TEST=access, S_PERIOD=10, M_PERIOD=10]
+
+  #---------------------------------------
+  sim_cdc_same_back_to_back :
+  #---------------------------------------
+    << : *sim_cdc
+    description     : Simulation of sbi_cdc (UVVM), same period - accesses without release of cs
+    parameters      : [TEST=back_to_back, S_PERIOD=10, M_PERIOD=10]
+
+  #---------------------------------------
+  sim_cdc_same_latency :
+  #---------------------------------------
+    << : *sim_cdc
+    description     : Simulation of sbi_cdc (UVVM), same period - time from the request to ready
+    parameters      : [TEST=latency, S_PERIOD=10, M_PERIOD=10]
+
+  #---------------------------------------
+  sim_cdc_same_abort :
+  #---------------------------------------
+    << : *sim_cdc
+    description     : Simulation of sbi_cdc (UVVM), same period - cs released before ready, the next access gets its own response
+    parameters      : [TEST=abort, S_PERIOD=10, M_PERIOD=10]
+
+  #---------------------------------------
+  sim_cdc_same_reset_s :
+  #---------------------------------------
+    << : *sim_cdc
+    description     : Simulation of sbi_cdc (UVVM), same period - initiator side reset during an access
+    parameters      : [TEST=reset_s, S_PERIOD=10, M_PERIOD=10]
+
+  #---------------------------------------
+  sim_cdc_same_reset_m :
+  #---------------------------------------
+    << : *sim_cdc
+    description     : Simulation of sbi_cdc (UVVM), same period - target side reset during an access, which is done after the reset
+    parameters      : [TEST=reset_m, S_PERIOD=10, M_PERIOD=10]
+
+  #---------------------------------------
+  sim_cdc_slow_target_access :
+  #---------------------------------------
+    << : *sim_cdc
+    description     : Simulation of sbi_cdc (UVVM), target 3.7 times slower - random accesses, each one done once by the target
+    parameters      : [TEST=access, S_PERIOD=10, M_PERIOD=37]
+
+  #---------------------------------------
+  sim_cdc_slow_target_back_to_back :
+  #---------------------------------------
+    << : *sim_cdc
+    description     : Simulation of sbi_cdc (UVVM), target 3.7 times slower - accesses without release of cs
+    parameters      : [TEST=back_to_back, S_PERIOD=10, M_PERIOD=37]
+
+  #---------------------------------------
+  sim_cdc_slow_target_latency :
+  #---------------------------------------
+    << : *sim_cdc
+    description     : Simulation of sbi_cdc (UVVM), target 3.7 times slower - time from the request to ready
+    parameters      : [TEST=latency, S_PERIOD=10, M_PERIOD=37]
+
+  #---------------------------------------
+  sim_cdc_slow_target_abort :
+  #---------------------------------------
+    << : *sim_cdc
+    description     : Simulation of sbi_cdc (UVVM), target 3.7 times slower - cs released before ready, the next access gets its own response
+    parameters      : [TEST=abort, S_PERIOD=10, M_PERIOD=37]
+
+  #---------------------------------------
+  sim_cdc_slow_target_reset_s :
+  #---------------------------------------
+    << : *sim_cdc
+    description     : Simulation of sbi_cdc (UVVM), target 3.7 times slower - initiator side reset during an access
+    parameters      : [TEST=reset_s, S_PERIOD=10, M_PERIOD=37]
+
+  #---------------------------------------
+  sim_cdc_slow_target_reset_m :
+  #---------------------------------------
+    << : *sim_cdc
+    description     : Simulation of sbi_cdc (UVVM), target 3.7 times slower - target side reset during an access, which is done after the reset
+    parameters      : [TEST=reset_m, S_PERIOD=10, M_PERIOD=37]
+
+  #---------------------------------------
+  sim_cdc_fast_target_access :
+  #---------------------------------------
+    << : *sim_cdc
+    description     : Simulation of sbi_cdc (UVVM), target 3.7 times faster - random accesses, each one done once by the target
+    parameters      : [TEST=access, S_PERIOD=37, M_PERIOD=10]
+
+  #---------------------------------------
+  sim_cdc_fast_target_back_to_back :
+  #---------------------------------------
+    << : *sim_cdc
+    description     : Simulation of sbi_cdc (UVVM), target 3.7 times faster - accesses without release of cs
+    parameters      : [TEST=back_to_back, S_PERIOD=37, M_PERIOD=10]
+
+  #---------------------------------------
+  sim_cdc_fast_target_latency :
+  #---------------------------------------
+    << : *sim_cdc
+    description     : Simulation of sbi_cdc (UVVM), target 3.7 times faster - time from the request to ready
+    parameters      : [TEST=latency, S_PERIOD=37, M_PERIOD=10]
+
+  #---------------------------------------
+  sim_cdc_fast_target_abort :
+  #---------------------------------------
+    << : *sim_cdc
+    description     : Simulation of sbi_cdc (UVVM), target 3.7 times faster - cs released before ready, the next access gets its own response
+    parameters      : [TEST=abort, S_PERIOD=37, M_PERIOD=10]
+
+  #---------------------------------------
+  sim_cdc_fast_target_reset_s :
+  #---------------------------------------
+    << : *sim_cdc
+    description     : Simulation of sbi_cdc (UVVM), target 3.7 times faster - initiator side reset during an access
+    parameters      : [TEST=reset_s, S_PERIOD=37, M_PERIOD=10]
+
+  #---------------------------------------
+  sim_cdc_fast_target_reset_m :
+  #---------------------------------------
+    << : *sim_cdc
+    description     : Simulation of sbi_cdc (UVVM), target 3.7 times faster - target side reset during an access, which is done after the reset
+    parameters      : [TEST=reset_m, S_PERIOD=37, M_PERIOD=10]
+
 #=========================================
 scripts:
 #=========================================
@@ -637,7 +822,28 @@ parameters :
     paramtype   : generic
 
   ADDR_WIDTH :
-    description : Testbench only, address width of the interconnect (8 to 32)
+    description : Address width of the interconnect (testbench, 8 to 32) and of sbi_cdc_wrapper
     datatype    : int
     default     : 8
+    paramtype   : generic
+
+  #---------------------------------------
+  # Generics of tb_sbi_cdc (sim_cdc_*)
+  #---------------------------------------
+  TEST :
+    description : Scenario of tb_sbi_cdc (access, back_to_back, latency, abort, reset_s, reset_m)
+    datatype    : str
+    default     : access
+    paramtype   : generic
+
+  S_PERIOD :
+    description : Testbench of sbi_cdc, period of the clock of the initiator in ns
+    datatype    : int
+    default     : 10
+    paramtype   : generic
+
+  M_PERIOD :
+    description : Testbench of sbi_cdc, period of the clock of the target in ns
+    datatype    : int
+    default     : 10
     paramtype   : generic

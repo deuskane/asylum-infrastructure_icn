@@ -6,6 +6,25 @@ use     asylum.sbi_pkg.all;
 
 package icn_pkg is
 -- [COMPONENT_INSERT][BEGIN]
+component sbi_cdc is
+  generic
+  (NAME                : string := "sbi_cdc"
+  );
+  port
+  (-- Initiator side
+   s_clk_i             : in  std_logic
+  ;s_arst_b_i          : in  std_logic -- asynchronous reset
+  ;s_sbi_ini_i         : in  sbi_ini_t
+  ;s_sbi_tgt_o         : out sbi_tgt_t
+
+   -- Target side
+  ;m_clk_i             : in  std_logic
+  ;m_arst_b_i          : in  std_logic -- asynchronous reset
+  ;m_sbi_ini_o         : out sbi_ini_t
+  ;m_sbi_tgt_i         : in  sbi_tgt_t
+  );
+end component sbi_cdc;
+
 component sbi_default_slave is
   generic (
     NAME         : string     := "sbi_icn"
