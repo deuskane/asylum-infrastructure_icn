@@ -17,6 +17,96 @@ jobs:
     with:
       name: sim_basic
 
+  sim_cdc_fast_target_abort:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_cdc_fast_target_abort
+
+  sim_cdc_fast_target_access:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_cdc_fast_target_access
+
+  sim_cdc_fast_target_back_to_back:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_cdc_fast_target_back_to_back
+
+  sim_cdc_fast_target_latency:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_cdc_fast_target_latency
+
+  sim_cdc_fast_target_reset_m:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_cdc_fast_target_reset_m
+
+  sim_cdc_fast_target_reset_s:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_cdc_fast_target_reset_s
+
+  sim_cdc_same_abort:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_cdc_same_abort
+
+  sim_cdc_same_access:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_cdc_same_access
+
+  sim_cdc_same_back_to_back:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_cdc_same_back_to_back
+
+  sim_cdc_same_latency:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_cdc_same_latency
+
+  sim_cdc_same_reset_m:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_cdc_same_reset_m
+
+  sim_cdc_same_reset_s:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_cdc_same_reset_s
+
+  sim_cdc_slow_target_abort:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_cdc_slow_target_abort
+
+  sim_cdc_slow_target_access:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_cdc_slow_target_access
+
+  sim_cdc_slow_target_back_to_back:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_cdc_slow_target_back_to_back
+
+  sim_cdc_slow_target_latency:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_cdc_slow_target_latency
+
+  sim_cdc_slow_target_reset_m:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_cdc_slow_target_reset_m
+
+  sim_cdc_slow_target_reset_s:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: sim_cdc_slow_target_reset_s
+
   sim_one_hot:
     uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
     with:
@@ -87,6 +177,16 @@ jobs:
     with:
       name: lint_ghdl
 
+  lint_ghdl_cdc:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: lint_ghdl_cdc
+
+  lint_ghdl_synth_cdc:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: lint_ghdl_synth_cdc
+
   lint_ghdl_synth_default:
     uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
     with:
@@ -127,6 +227,16 @@ jobs:
     with:
       name: lint_ghdl_width0
 
+  syn_cdc_addr32:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: syn_cdc_addr32
+
+  syn_cdc_addr8:
+    uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
+    with:
+      name: syn_cdc_addr8
+
   syn_default:
     uses: deuskane/asylum-ci/.github/workflows/vhdl-ci.yml@main
     with:
@@ -163,7 +273,7 @@ jobs:
       name: syn_width0
 
   badges:
-    needs: [sim_addr32, sim_basic, sim_one_hot, sim_pipe, sim_pipeout_abort_next, sim_soc_abort, sim_soc_abort_next, sim_soc_arbitration, sim_soc_clock_enable, sim_soc_contention, sim_soc_default_slave, sim_soc_exhaustive, sim_soc_latency, sim_soc_reset, sim_soc_simple, lint_ghdl, lint_ghdl_synth_default, lint_ghdl_synth_one_hot, lint_ghdl_synth_picosoc_icn1, lint_ghdl_synth_picosoc_rr, lint_ghdl_synth_tb, lint_ghdl_synth_tb_pipe, lint_ghdl_synth_width0, lint_ghdl_width0, syn_default, syn_one_hot, syn_picosoc_icn1, syn_picosoc_rr, syn_tb, syn_tb_pipe, syn_width0]
+    needs: [sim_addr32, sim_basic, sim_cdc_fast_target_abort, sim_cdc_fast_target_access, sim_cdc_fast_target_back_to_back, sim_cdc_fast_target_latency, sim_cdc_fast_target_reset_m, sim_cdc_fast_target_reset_s, sim_cdc_same_abort, sim_cdc_same_access, sim_cdc_same_back_to_back, sim_cdc_same_latency, sim_cdc_same_reset_m, sim_cdc_same_reset_s, sim_cdc_slow_target_abort, sim_cdc_slow_target_access, sim_cdc_slow_target_back_to_back, sim_cdc_slow_target_latency, sim_cdc_slow_target_reset_m, sim_cdc_slow_target_reset_s, sim_one_hot, sim_pipe, sim_pipeout_abort_next, sim_soc_abort, sim_soc_abort_next, sim_soc_arbitration, sim_soc_clock_enable, sim_soc_contention, sim_soc_default_slave, sim_soc_exhaustive, sim_soc_latency, sim_soc_reset, sim_soc_simple, lint_ghdl, lint_ghdl_cdc, lint_ghdl_synth_cdc, lint_ghdl_synth_default, lint_ghdl_synth_one_hot, lint_ghdl_synth_picosoc_icn1, lint_ghdl_synth_picosoc_rr, lint_ghdl_synth_tb, lint_ghdl_synth_tb_pipe, lint_ghdl_synth_width0, lint_ghdl_width0, syn_cdc_addr32, syn_cdc_addr8, syn_default, syn_one_hot, syn_picosoc_icn1, syn_picosoc_rr, syn_tb, syn_tb_pipe, syn_width0]
     if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main'
     permissions:
       contents: write
